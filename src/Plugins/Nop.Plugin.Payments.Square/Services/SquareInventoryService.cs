@@ -75,13 +75,16 @@ public class SquareInventoryService
         if (quantityDelta == 0)
             return;
 
+        //an adjustment names the location the quantity is tracked at before and after it: stock that is received
+        //was not tracked anywhere before, stock that is sold stays tracked (as sold) at the location
         await ChangeInventoryAsync(new InventoryChange
         {
             Type = InventoryChangeType.Adjustment,
             Adjustment = new InventoryAdjustment
             {
                 CatalogObjectId = catalogObjectId,
-                LocationId = locationId,
+                FromLocationId = quantityDelta > 0 ? null : locationId,
+                ToLocationId = locationId,
                 FromState = quantityDelta > 0 ? InventoryState.None : InventoryState.InStock,
                 ToState = quantityDelta > 0 ? InventoryState.InStock : InventoryState.Sold,
                 Quantity = FormatQuantity(Math.Abs(quantityDelta)),
@@ -108,29 +111,32 @@ public class SquareInventoryService
 
         var response = await ChangeInventoryAsync(new InventoryChange
         {
-            Type = InventoryChangeType.Transfer,
-            Transfer = new InventoryTransfer
+            //transfers are no longer a change type of their own: stock moves between locations as an adjustment
+            //that names both locations and keeps the stock in stock
+            Type = InventoryChangeType.Adjustment,
+            Adjustment = new InventoryAdjustment
             {
                 CatalogObjectId = catalogObjectId,
                 FromLocationId = fromLocationId,
                 ToLocationId = toLocationId,
-                State = InventoryState.InStock,
+                FromState = InventoryState.InStock,
+                ToState = InventoryState.InStock,
                 Quantity = FormatQuantity(quantity),
                 OccurredAt = FormatTime(occurredAtUtc)
             }
         }, storeId);
 
-        var transferId = response.Changes?.FirstOrDefault(change => change.Transfer != null)?.Transfer?.Id
+        var transferId = response.Changes?.FirstOrDefault(change => change.Adjustment != null)?.Adjustment?.Id
             ?? throw new NopException("Square did not report the transfer");
 
-        //read the transfer back: it is complete once the stock is in stock at the destination
+        //read the adjustment back: the move is complete once the stock is in stock at the destination
         var client = await _squareClientFactory.CreateAsync(storeId);
-        var transferResponse = await client.Inventory.RetrieveInventoryTransfer(new RetrieveInventoryTransferRequest { TransferId = transferId })
+        var transferResponse = await client.Inventory.RetrieveInventoryAdjustment(new RetrieveInventoryAdjustmentRequest { AdjustmentId = transferId })
             ?? throw new NopException("No service response");
 
         SquareResponse.ThrowIfErrors(transferResponse.Errors);
 
-        var state = transferResponse.Transfer?.State;
+        var state = transferResponse.Adjustment?.ToState;
         bool completed;
         if (state == InventoryState.InStock)
             completed = true;
