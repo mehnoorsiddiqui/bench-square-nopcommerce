@@ -1,4 +1,5 @@
 ﻿using Nop.Core;
+using Square.Models.Enums;
 
 namespace Nop.Plugin.Payments.Square;
 
@@ -95,6 +96,35 @@ public class SquarePaymentDefaults
     /// {0} : Order Guid
     /// </remarks>
     public static string PaymentNote => "nopCommerce: {0}";
+
+    /// <summary>
+    /// Maps an ISO 4217 currency code to the Square SDK currency value
+    /// </summary>
+    /// <param name="currencyCode">Currency code</param>
+    /// <returns>The Square currency; null when no code is supplied</returns>
+    public static Currency ToCurrency(string currencyCode)
+    {
+        if (string.IsNullOrEmpty(currencyCode))
+            return null;
+
+        if (Currency.TryGetKnownValue(currencyCode.ToUpperInvariant(), out var currency))
+            return currency;
+
+        throw new NopException($"The {currencyCode} currency is not supported by the Square");
+    }
+
+    /// <summary>
+    /// Maps an ISO 3166-1-alpha-2 country code to the Square SDK country value
+    /// </summary>
+    /// <param name="countryCode">Country code</param>
+    /// <returns>The Square country; null when no code is supplied or the code is unknown</returns>
+    public static Country ToCountry(string countryCode)
+    {
+        if (string.IsNullOrEmpty(countryCode))
+            return null;
+
+        return Country.TryGetKnownValue(countryCode.ToUpperInvariant(), out var country) ? country : null;
+    }
 
     public class Status
     {
