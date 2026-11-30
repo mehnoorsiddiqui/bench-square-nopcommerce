@@ -1,7 +1,8 @@
 using Nop.Core;
 using Square.Models;
+using Square.Models.Enums;
 using Square.Requests.Cards;
-using Square.Requests.Customers;
+
 
 namespace Nop.Plugin.Payments.Square.Services;
 
@@ -40,27 +41,22 @@ public class SquareCardService
 
     private static SavedCardInfo ToSavedCard(Card card)
     {
-        var brand = card.CardBrand switch
-        {
-            "VISA" => "Visa",
-            "MASTERCARD" => "Mastercard",
-            "AMERICAN_EXPRESS" => "American Express",
-            "DISCOVER" => "Discover",
-            "DISCOVER_DINERS" => "Diners Club",
-            "JCB" => "JCB",
-            "CHINA_UNIONPAY" => "UnionPay",
-            "SQUARE_GIFT_CARD" => "Square Gift Card",
-            "INTERAC" => "Interac",
-            "EFTPOS" => "EFTPOS",
-            _ => "Card"
-        };
+        string brand;
+        if (card.CardBrand == CardBrand.Visa) brand = "Visa";
+        else if (card.CardBrand == CardBrand.Mastercard) brand = "Mastercard";
+        else if (card.CardBrand == CardBrand.AmericanExpress) brand = "American Express";
+        else if (card.CardBrand == CardBrand.Discover) brand = "Discover";
+        else if (card.CardBrand == CardBrand.DiscoverDiners) brand = "Diners Club";
+        else if (card.CardBrand == CardBrand.Jcb) brand = "JCB";
+        else if (card.CardBrand == CardBrand.ChinaUnionpay) brand = "UnionPay";
+        else if (card.CardBrand == CardBrand.SquareGiftCard) brand = "Square Gift Card";
+        else if (card.CardBrand == CardBrand.Interac) brand = "Interac";
+        else if (card.CardBrand == CardBrand.Eftpos) brand = "EFTPOS";
+        else brand = "Card";
 
-        var cardType = card.CardType switch
-        {
-            "CREDIT" => "Credit",
-            "DEBIT" => "Debit",
-            _ => null
-        };
+        var cardType = card.CardType == CardType.Credit ? "Credit"
+            : card.CardType == CardType.Debit ? "Debit"
+            : null;
 
         return new SavedCardInfo(card.Id, brand, cardType, card.Last4, card.ExpMonth, card.ExpYear);
     }
@@ -81,15 +77,26 @@ public class SquareCardService
             return new List<SavedCardInfo>();
 
         var client = await _squareClientFactory.CreateAsync(storeId);
-        var response = await client.Customers.RetrieveCustomer(new RetrieveCustomerRequest { CustomerId = squareCustomerId })
-            ?? throw new NopException("No service response");
+        var cards = new List<SavedCardInfo>();
+        string cursor = null;
 
-        SquareResponse.ThrowIfErrors(response.Errors);
+        //a page holds at most 25 cards, so follow the cursor until the list is complete
+        do
+        {
+            var response = await client.Cards.ListCards(new ListCardsRequest { CustomerId = squareCustomerId, Cursor = cursor })
+                ?? throw new NopException("No service response");
 
-        return (response.Customer?.Cards ?? [])
-            .Where(card => card.Enabled != false)
-            .Select(ToSavedCard)
-            .ToList();
+            SquareResponse.ThrowIfErrors(response.Errors);
+
+            cards.AddRange((response.Cards ?? [])
+                .Where(card => card.Enabled != false)
+                .Select(ToSavedCard));
+
+            cursor = response.Cursor;
+        }
+        while (!string.IsNullOrEmpty(cursor));
+
+        return cards;
     }
 
     /// <summary>
