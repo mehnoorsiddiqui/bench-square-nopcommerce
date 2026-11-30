@@ -1,7 +1,9 @@
 using System.Globalization;
 using Nop.Core;
 using Square.Models;
+using Square.Models.Enums;
 using Square.Requests.Inventory;
+using Square.Requests.TransferOrderApi;
 
 namespace Nop.Plugin.Payments.Square.Services;
 
@@ -76,13 +78,15 @@ public class SquareInventoryService
 
         await ChangeInventoryAsync(new InventoryChange
         {
-            Type = "ADJUSTMENT",
+            Type = InventoryChangeType.Adjustment,
             Adjustment = new InventoryAdjustment
             {
                 CatalogObjectId = catalogObjectId,
-                LocationId = locationId,
-                FromState = quantityDelta > 0 ? "NONE" : "IN_STOCK",
-                ToState = quantityDelta > 0 ? "IN_STOCK" : "SOLD",
+                //the stock stays at one location: it is tracked there before and after the adjustment
+                FromLocationId = locationId,
+                ToLocationId = locationId,
+                FromState = quantityDelta > 0 ? InventoryState.None : InventoryState.InStock,
+                ToState = quantityDelta > 0 ? InventoryState.InStock : InventoryState.Sold,
                 Quantity = FormatQuantity(Math.Abs(quantityDelta)),
                 OccurredAt = FormatTime(occurredAtUtc)
             }
@@ -105,43 +109,72 @@ public class SquareInventoryService
         if (quantity <= 0)
             throw new ArgumentOutOfRangeException(nameof(quantity), "The quantity to move must be positive");
 
-        var response = await ChangeInventoryAsync(new InventoryChange
-        {
-            Type = "TRANSFER",
-            Transfer = new InventoryTransfer
-            {
-                CatalogObjectId = catalogObjectId,
-                FromLocationId = fromLocationId,
-                ToLocationId = toLocationId,
-                State = "IN_STOCK",
-                Quantity = FormatQuantity(quantity),
-                OccurredAt = FormatTime(occurredAtUtc)
-            }
-        }, storeId);
+        //Square moves stock between locations with a transfer order: it is created as a draft, started (the stock
+        //leaves the source location) and received (the stock is in stock at the destination location)
+        var client = await _squareClientFactory.CreateAsync(storeId);
+        var quantityText = FormatQuantity(quantity);
 
-        var transferId = response.Changes?.FirstOrDefault(change => change.Transfer != null)?.Transfer?.Id
+        var createResponse = await client.TransferOrderApi.CreateTransferOrder(new CreateTransferOrderOperationRequest
+        {
+            Body = new CreateTransferOrderRequest
+            {
+                IdempotencyKey = Guid.NewGuid().ToString(),
+                TransferOrder = new CreateTransferOrderData
+                {
+                    SourceLocationId = fromLocationId,
+                    DestinationLocationId = toLocationId,
+                    ExpectedAt = FormatTime(occurredAtUtc),
+                    LineItems = [new CreateTransferOrderLineData { ItemVariationId = catalogObjectId, QuantityOrdered = quantityText }]
+                }
+            }
+        }) ?? throw new NopException("No service response");
+
+        SquareResponse.ThrowIfErrors(createResponse.Errors);
+
+        var transferId = createResponse.TransferOrder?.Id
             ?? throw new NopException("Square did not report the transfer");
 
-        //read the transfer back: it is complete once the stock is in stock at the destination
-        var client = await _squareClientFactory.CreateAsync(storeId);
-        var transferResponse = await client.Inventory.RetrieveInventoryTransfer(new RetrieveInventoryTransferRequest { TransferId = transferId })
+        var startResponse = await client.TransferOrderApi.StartTransferOrder(new StartTransferOrderOperationRequest
+        {
+            TransferOrderId = transferId,
+            Body = new StartTransferOrderRequest { IdempotencyKey = Guid.NewGuid().ToString() }
+        }) ?? throw new NopException("No service response");
+
+        SquareResponse.ThrowIfErrors(startResponse.Errors);
+
+        var lineUid = (startResponse.TransferOrder ?? createResponse.TransferOrder).LineItems?
+            .FirstOrDefault(line => line.ItemVariationId == catalogObjectId)?.Uid
+            ?? throw new NopException($"Square did not report the line of transfer {transferId}");
+
+        var receiveResponse = await client.TransferOrderApi.ReceiveTransferOrder(new ReceiveTransferOrderOperationRequest
+        {
+            TransferOrderId = transferId,
+            Body = new ReceiveTransferOrderRequest
+            {
+                IdempotencyKey = Guid.NewGuid().ToString(),
+                Receipt = new TransferOrderGoodsReceipt
+                {
+                    LineItems = [new TransferOrderGoodsReceiptLineItem { TransferOrderLineUid = lineUid, QuantityReceived = quantityText }]
+                }
+            }
+        }) ?? throw new NopException("No service response");
+
+        SquareResponse.ThrowIfErrors(receiveResponse.Errors);
+
+        //read the transfer back: it is complete once all the stock is received at the destination
+        var transferResponse = await client.TransferOrderApi.RetrieveTransferOrder(new RetrieveTransferOrderRequest { TransferOrderId = transferId })
             ?? throw new NopException("No service response");
 
         SquareResponse.ThrowIfErrors(transferResponse.Errors);
 
+        var status = transferResponse.TransferOrder?.Status;
         bool completed;
-        switch (transferResponse.Transfer?.State)
-        {
-            case "IN_STOCK":
-                completed = true;
-                break;
-            case "IN_TRANSIT":
-            case "IN_TRANSIT_TO":
-                completed = false;
-                break;
-            default:
-                throw new NopException($"Unexpected state of transfer {transferId}: {transferResponse.Transfer?.State}");
-        }
+        if (status == TransferOrderStatus.Completed)
+            completed = true;
+        else if (status == TransferOrderStatus.Started || status == TransferOrderStatus.PartiallyReceived)
+            completed = false;
+        else
+            throw new NopException($"Unexpected state of transfer {transferId}: {status?.Value}");
 
         return new StockMoveResult(transferId, completed);
     }
@@ -162,14 +195,14 @@ public class SquareInventoryService
             {
                 CatalogObjectIds = [catalogObjectId],
                 LocationIds = [locationId],
-                States = ["IN_STOCK"]
+                States = [InventoryState.InStock]
             }
         }) ?? throw new NopException("No service response");
 
         SquareResponse.ThrowIfErrors(response.Errors);
 
         return (response.Counts ?? [])
-            .Where(count => count.State == "IN_STOCK")
+            .Where(count => count.State == InventoryState.InStock)
             .Sum(count => decimal.Parse(count.Quantity ?? "0", CultureInfo.InvariantCulture));
     }
 
