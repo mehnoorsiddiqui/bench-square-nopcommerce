@@ -8,6 +8,7 @@ using Nop.Services.Logging;
 using Square.Core.ErrorResponse;
 using Square.Core.Exceptions;
 using Square.Models;
+using Square.Models.Enums;
 using Square.Requests.Cards;
 using Square.Requests.Customers;
 using Square.Requests.Locations;
@@ -128,16 +129,24 @@ public class SquarePaymentManager
     /// </summary>
     private static string DescribeError(Error error)
     {
-        return error.Code switch
-        {
-            "CARD_DECLINED" or "GENERIC_DECLINE" => "The card was declined. Please use a different card.",
-            "INSUFFICIENT_FUNDS" => "The card has insufficient funds.",
-            "CVV_FAILURE" => "The card security code (CVV) is incorrect.",
-            "ADDRESS_VERIFICATION_FAILURE" => "The postal code does not match the card.",
-            "INVALID_EXPIRATION" or "CARD_EXPIRED" => "The card has expired or its expiration date is invalid.",
-            _ => error.Detail
-        };
+        return error.Code is not null && CustomerErrorMessages.TryGetValue(error.Code, out var message)
+            ? message
+            : error.Detail;
     }
+
+    /// <summary>
+    /// Plain messages for the card errors a customer can act on
+    /// </summary>
+    private static readonly IReadOnlyDictionary<ErrorCode, string> CustomerErrorMessages = new Dictionary<ErrorCode, string>
+    {
+        [ErrorCode.CardDeclined] = "The card was declined. Please use a different card.",
+        [ErrorCode.GenericDecline] = "The card was declined. Please use a different card.",
+        [ErrorCode.InsufficientFunds] = "The card has insufficient funds.",
+        [ErrorCode.CvvFailure] = "The card security code (CVV) is incorrect.",
+        [ErrorCode.AddressVerificationFailure] = "The postal code does not match the card.",
+        [ErrorCode.InvalidExpiration] = "The card has expired or its expiration date is invalid.",
+        [ErrorCode.CardExpired] = "The card has expired or its expiration date is invalid."
+    };
 
     /// <summary>
     /// Square's error envelope: the "errors" member every response model declares
@@ -182,8 +191,8 @@ public class SquarePaymentManager
 
         //an inactive location is a valid answer from Square, not a failure
         if (location == null
-            || location.Status != SquarePaymentDefaults.Status.LOCATION_ACTIVE
-            || (!location.Capabilities?.Contains(SquarePaymentDefaults.Status.LOCATION_PROCESSING) ?? true))
+            || location.Status != LocationStatus.Active
+            || (!location.Capabilities?.Contains(LocationCapability.CreditCardProcessing) ?? true))
         {
             await _logger.WarningAsync("Square payment warning: There are no selected active location for the account",
                 customer: await _workContext.GetCurrentCustomerAsync());
@@ -225,8 +234,8 @@ public class SquarePaymentManager
 
         //filter active locations and locations that can process credit cards
         var activeLocations = locations
-            ?.Where(location => location?.Status == SquarePaymentDefaults.Status.LOCATION_ACTIVE &&
-                (location.Capabilities?.Contains(SquarePaymentDefaults.Status.LOCATION_PROCESSING) ?? false))
+            ?.Where(location => location?.Status == LocationStatus.Active &&
+                (location.Capabilities?.Contains(LocationCapability.CreditCardProcessing) ?? false))
             .ToList() ?? new List<Location>();
 
         //an account with no usable location is a valid answer from Square, not a failure

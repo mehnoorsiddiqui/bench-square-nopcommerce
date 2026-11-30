@@ -24,6 +24,7 @@ using Nop.Services.Plugins;
 using Nop.Services.ScheduleTasks;
 using Nop.Web.Framework.UI;
 using SquareModel = Square.Models;
+using SquareEnums = Square.Models.Enums;
 
 namespace Nop.Plugin.Payments.Square;
 
@@ -104,9 +105,13 @@ public class SquarePaymentMethod : BasePlugin, IPaymentMethod
     /// Check supported currency 
     /// </summary>
     /// <param name="currency">Currency</param>
-    /// <returns>True - value must be correspond to ISO 4217, else - false</returns>
+    /// <returns>True - value must be correspond to ISO 4217 and be a currency Square declares, else - false</returns>
     private bool CheckSupportCurrency(Currency currency)
     {
+        //Square takes only the currencies it declares
+        if (!SquareEnums.Currency.TryGetKnownValue(currency.CurrencyCode?.ToUpperInvariant(), out _))
+            return false;
+
         foreach (var culture in CultureInfo.GetCultures(CultureTypes.SpecificCultures))
         {
             var regionInfo = new RegionInfo(culture.Name);
@@ -115,6 +120,33 @@ public class SquarePaymentMethod : BasePlugin, IPaymentMethod
         }
 
         return false;
+    }
+
+    /// <summary>
+    /// Creates an amount of money in a currency that passed <see cref="CheckSupportCurrency"/>
+    /// </summary>
+    /// <param name="amount">Amount in the smallest denomination of the currency</param>
+    /// <param name="currency">Currency</param>
+    /// <returns>Square money</returns>
+    private static SquareModel.Money CreateMoney(long amount, Currency currency)
+    {
+        if (!SquareEnums.Currency.TryGetKnownValue(currency.CurrencyCode?.ToUpperInvariant(), out var squareCurrency))
+            throw new NopException($"The {currency.CurrencyCode} currency is not supported by the Square");
+
+        return new SquareModel.Money { Amount = amount, Currency = squareCurrency };
+    }
+
+    /// <summary>
+    /// Gets the Square country of a two-letter ISO country code; null when Square does not declare it
+    /// </summary>
+    /// <param name="twoLetterIsoCode">Two-letter ISO country code</param>
+    /// <returns>Square country</returns>
+    private static SquareEnums.Country ToSquareCountry(string twoLetterIsoCode)
+    {
+        if (!string.Equals(twoLetterIsoCode, new RegionInfo(twoLetterIsoCode).TwoLetterISORegionName, StringComparison.InvariantCultureIgnoreCase))
+            return null;
+
+        return SquareEnums.Country.TryGetKnownValue(twoLetterIsoCode.ToUpperInvariant(), out var country) ? country : null;
     }
 
     /// <summary>
@@ -214,8 +246,7 @@ public class SquarePaymentMethod : BasePlugin, IPaymentMethod
                 AddressLine2 = CommonHelper.EnsureMaximumLength(address.Address2, 500),
                 AdministrativeDistrictLevel1 = CommonHelper.EnsureMaximumLength((await _stateProvinceService.GetStateProvinceByAddressAsync(address))?.Abbreviation, 200),
                 AdministrativeDistrictLevel2 = CommonHelper.EnsureMaximumLength(address.County, 200),
-                Country = string.Equals(country?.TwoLetterIsoCode, new RegionInfo(country?.TwoLetterIsoCode).TwoLetterISORegionName, StringComparison.InvariantCultureIgnoreCase)
-                    ? country?.TwoLetterIsoCode : null,
+                Country = ToSquareCountry(country?.TwoLetterIsoCode),
                 FirstName = CommonHelper.EnsureMaximumLength(address.FirstName, 300),
                 LastName = CommonHelper.EnsureMaximumLength(address.LastName, 300),
                 Locality = CommonHelper.EnsureMaximumLength(address.City, 300),
@@ -237,7 +268,7 @@ public class SquarePaymentMethod : BasePlugin, IPaymentMethod
         //the amount of money, in the smallest denomination of the currency indicated by currency. For example, when currency is USD, amount is in cents;
         //most currencies consist of 100 units of smaller denomination, so we multiply the total by 100
         var orderTotal = (int)(paymentRequest.OrderTotal * 100);
-        var amountMoney = new SquareModel.Money { Amount = orderTotal, Currency = currency.CurrencyCode };
+        var amountMoney = CreateMoney(orderTotal, currency);
 
         //try to get the verification token if exists
         var tokenKey = await _localizationService.GetResourceAsync("Plugins.Payments.Square.Fields.Token.Key");
@@ -508,7 +539,7 @@ public class SquarePaymentMethod : BasePlugin, IPaymentMethod
         //the amount of money in the smallest denomination of the currency indicated by currency. For example, when currency is USD, amount is in cents;
         //most currencies consist of 100 units of smaller denomination, so we multiply the total by 100
         var orderTotal = (int)(refundPaymentRequest.AmountToRefund * 100);
-        var amountMoney = new SquareModel.Money { Amount = orderTotal, Currency = currency.CurrencyCode };
+        var amountMoney = CreateMoney(orderTotal, currency);
 
         //first try to get the transaction for current store
         var storeId = (await _storeContext.GetCurrentStoreAsync()).Id;

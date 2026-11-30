@@ -1,5 +1,11 @@
+using System.Net;
+using System.Security.Cryptography;
+using System.Text;
 using Nop.Core;
+using Square.Core.ErrorResponse;
+using Square.Core.Exceptions;
 using Square.Models;
+using Square.Models.Enums;
 using Square.Requests.Catalog;
 
 namespace Nop.Plugin.Payments.Square.Services;
@@ -35,6 +41,15 @@ public record CatalogSyncResult(string ItemId, string VariationId);
 /// </summary>
 public class SquareCatalogService
 {
+    #region Constants
+
+    /// <summary>
+    /// Longest idempotency key Square accepts on a catalog upsert
+    /// </summary>
+    public const int MaxIdempotencyKeyLength = 128;
+
+    #endregion
+
     #region Fields
 
     private readonly ISquareClientFactory _squareClientFactory;
@@ -50,6 +65,30 @@ public class SquareCatalogService
 
     #endregion
 
+    #region Utilities
+
+    /// <summary>
+    /// Gets the catalog object as Square holds it now; null when Square does not have it
+    /// </summary>
+    private static async Task<CatalogObject> RetrieveObjectAsync(global::Square.SquareClient client, string objectId)
+    {
+        try
+        {
+            var response = await client.Catalog.RetrieveCatalogObject(new RetrieveCatalogObjectRequest { ObjectId = objectId })
+                ?? throw new NopException("No service response");
+
+            SquareResponse.ThrowIfErrors(response.Errors);
+
+            return response.Object;
+        }
+        catch (ApiException<RawError> exception) when (exception.Error.StatusCode == HttpStatusCode.NotFound)
+        {
+            return null;
+        }
+    }
+
+    #endregion
+
     #region Methods
 
     /// <summary>
@@ -60,7 +99,14 @@ public class SquareCatalogService
     /// <returns>Idempotency key</returns>
     public static string BuildIdempotencyKey(CatalogProductInfo product)
     {
-        return $"nop:{product.StoreName}:{product.ProductId}:{product.Sku}:{product.VariationName}:{product.UpdatedOnUtc:yyyyMMddHHmmssfff}";
+        var key = $"nop:{product.StoreName}:{product.ProductId}:{product.Sku}:{product.VariationName}:{product.UpdatedOnUtc:yyyyMMddHHmmssfff}";
+        if (key.Length <= MaxIdempotencyKeyLength)
+            return key;
+
+        //long store names, SKUs or variation names: keep the key deterministic, but within Square's limit
+        var hash = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(key)));
+
+        return $"nop:{product.ProductId}:{hash}";
     }
 
     /// <summary>
@@ -73,46 +119,53 @@ public class SquareCatalogService
     {
         ArgumentNullException.ThrowIfNull(product);
 
+        if (!Currency.TryGetKnownValue(product.Currency, out var currency))
+            throw new NopException($"The {product.Currency} currency is not supported by the Square");
+
         //new objects get temporary "#" identifiers that Square maps to real ones
         var itemId = product.ItemId ?? $"#item-{product.ProductId}";
         var variationId = product.VariationId ?? $"#variation-{product.ProductId}";
 
         var client = await _squareClientFactory.CreateAsync(storeId);
+
+        //an upsert replaces the whole object, and clears whatever it leaves out (including other variations);
+        //start an update from the object Square holds, so fields set outside the store are kept
+        var existing = product.ItemId == null ? null : await RetrieveObjectAsync(client, product.ItemId);
+        var existingVariations = existing?.ItemData?.Variations ?? [];
+        var existingVariation = existingVariations.FirstOrDefault(variation => variation.Id == variationId);
+
+        var variationData = (existingVariation?.ItemVariationData ?? new CatalogItemVariation()) with
+        {
+            ItemId = itemId,
+            Name = product.VariationName,
+            Sku = product.Sku,
+            PricingType = CatalogPricingType.FixedPricing,
+            PriceMoney = new Money { Amount = product.PriceAmount, Currency = currency },
+            TrackInventory = true
+        };
+        var variationObject = existingVariation != null
+            ? existingVariation with { ItemVariationData = variationData }
+            : new CatalogObject { Type = CatalogObjectType.ItemVariation, Id = variationId, ItemVariationData = variationData };
+
+        var itemData = (existing?.ItemData ?? new CatalogItem()) with
+        {
+            Name = product.Name,
+            ProductType = CatalogItemProductType.Regular,
+            Variations = existingVariations
+                .Where(variation => variation.Id != variationId)
+                .Append(variationObject)
+                .ToList()
+        };
+        var itemObject = existing != null
+            ? existing with { ItemData = itemData }
+            : new CatalogObject { Type = CatalogObjectType.Item, Id = itemId, ItemData = itemData };
+
         var response = await client.Catalog.UpsertCatalogObject(new UpsertCatalogObjectOperationRequest
         {
             Body = new UpsertCatalogObjectRequest
             {
                 IdempotencyKey = BuildIdempotencyKey(product),
-                Object = new CatalogObject
-                {
-                    Type = "ITEM",
-                    Id = itemId,
-                    ItemData = new CatalogItem
-                    {
-                        Name = product.Name,
-                        ProductType = "REGULAR",
-                        AvailableOnline = product.Published,
-                        AvailableForPickup = product.Published && !product.IsDownload,
-                        AvailableElectronically = product.IsDownload,
-                        Variations =
-                        [
-                            new CatalogObject
-                            {
-                                Type = "ITEM_VARIATION",
-                                Id = variationId,
-                                ItemVariationData = new CatalogItemVariation
-                                {
-                                    ItemId = itemId,
-                                    Name = product.VariationName,
-                                    Sku = product.Sku,
-                                    PricingType = "FIXED_PRICING",
-                                    PriceMoney = new Money { Amount = product.PriceAmount, Currency = product.Currency },
-                                    TrackInventory = true
-                                }
-                            }
-                        ]
-                    }
-                }
+                Object = itemObject
             }
         }) ?? throw new NopException("No service response");
 
