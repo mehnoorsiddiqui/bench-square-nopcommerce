@@ -1,5 +1,8 @@
+using System.Security.Cryptography;
+using System.Text;
 using Nop.Core;
 using Square.Models;
+using Square.Models.Enums;
 using Square.Requests.Catalog;
 
 namespace Nop.Plugin.Payments.Square.Services;
@@ -50,6 +53,26 @@ public class SquareCatalogService
 
     #endregion
 
+    #region Utilities
+
+    /// <summary>
+    /// Maximum length of the idempotency key of an upsert
+    /// </summary>
+    private const int MaxIdempotencyKeyLength = 128;
+
+    /// <summary>
+    /// Gets the Square currency of a currency code
+    /// </summary>
+    private static Currency ToSquareCurrency(string currencyCode)
+    {
+        if (!Currency.TryGetKnownValue(currencyCode?.ToUpperInvariant(), out var currency) || currency is null)
+            throw new NopException($"The {currencyCode} currency is not supported by the Square");
+
+        return currency;
+    }
+
+    #endregion
+
     #region Methods
 
     /// <summary>
@@ -60,7 +83,14 @@ public class SquareCatalogService
     /// <returns>Idempotency key</returns>
     public static string BuildIdempotencyKey(CatalogProductInfo product)
     {
-        return $"nop:{product.StoreName}:{product.ProductId}:{product.Sku}:{product.VariationName}:{product.UpdatedOnUtc:yyyyMMddHHmmssfff}";
+        var key = $"nop:{product.StoreName}:{product.ProductId}:{product.Sku}:{product.VariationName}:{product.UpdatedOnUtc:yyyyMMddHHmmssfff}";
+        if (key.Length <= MaxIdempotencyKeyLength)
+            return key;
+
+        //Square accepts at most 128 characters; a long store name, SKU or variation name is replaced by a hash of the
+        //whole key, so the key stays the same for a retry of the same update and differs for any other update
+        var hash = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(key)));
+        return $"nop:{hash}";
     }
 
     /// <summary>
@@ -85,28 +115,26 @@ public class SquareCatalogService
                 IdempotencyKey = BuildIdempotencyKey(product),
                 Object = new CatalogObject
                 {
-                    Type = "ITEM",
+                    Type = CatalogObjectType.Item,
                     Id = itemId,
+                    //the item no longer declares online/pickup/electronic availability, so Published and IsDownload are not sent
                     ItemData = new CatalogItem
                     {
                         Name = product.Name,
-                        ProductType = "REGULAR",
-                        AvailableOnline = product.Published,
-                        AvailableForPickup = product.Published && !product.IsDownload,
-                        AvailableElectronically = product.IsDownload,
+                        ProductType = CatalogItemProductType.Regular,
                         Variations =
                         [
                             new CatalogObject
                             {
-                                Type = "ITEM_VARIATION",
+                                Type = CatalogObjectType.ItemVariation,
                                 Id = variationId,
                                 ItemVariationData = new CatalogItemVariation
                                 {
                                     ItemId = itemId,
                                     Name = product.VariationName,
                                     Sku = product.Sku,
-                                    PricingType = "FIXED_PRICING",
-                                    PriceMoney = new Money { Amount = product.PriceAmount, Currency = product.Currency },
+                                    PricingType = CatalogPricingType.FixedPricing,
+                                    PriceMoney = new Money { Amount = product.PriceAmount, Currency = ToSquareCurrency(product.Currency) },
                                     TrackInventory = true
                                 }
                             }
