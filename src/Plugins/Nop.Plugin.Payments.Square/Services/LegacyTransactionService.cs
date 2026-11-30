@@ -1,6 +1,7 @@
 using System.Diagnostics.CodeAnalysis;
 using Nop.Core;
 using Square.Models;
+using Square.Models.Enums;
 using Square.Requests.Refunds;
 using Square.Requests.Transactions;
 
@@ -79,7 +80,18 @@ public class LegacyTransactionService
     /// </summary>
     private static bool IsActiveRefund(Refund refund)
     {
-        return refund.Status is "PENDING" or "APPROVED";
+        return refund.Status == RefundStatus.Pending || refund.Status == RefundStatus.Approved;
+    }
+
+    /// <summary>
+    /// Converts a currency code to the SDK's currency value
+    /// </summary>
+    private static Currency ToCurrency(string currencyCode)
+    {
+        if (string.IsNullOrEmpty(currencyCode))
+            return null;
+
+        return Currency.TryGetKnownValue(currencyCode, out var currency) ? currency : Currency.UnknownCurrency;
     }
 
     #endregion
@@ -156,7 +168,7 @@ public class LegacyTransactionService
                     .Where(refund => refund.TenderId == tender.Id && IsActiveRefund(refund))
                     .Sum(refund => refund.AmountMoney.Amount ?? 0);
 
-                return new LegacyTenderBalance(tender.Id, tender.AmountMoney?.Currency, paid, paid - refunded);
+                return new LegacyTenderBalance(tender.Id, tender.AmountMoney?.Currency?.Value, paid, paid - refunded);
             })
             .ToList();
     }
@@ -188,7 +200,7 @@ public class LegacyTransactionService
             {
                 IdempotencyKey = Guid.NewGuid().ToString(),
                 PaymentId = tender.TenderId,
-                AmountMoney = new Money { Amount = amount, Currency = currency ?? tender.Currency },
+                AmountMoney = new Money { Amount = amount, Currency = ToCurrency(currency) ?? ToCurrency(tender.Currency) ?? Currency.UnknownCurrency },
                 Reason = $"nopCommerce refund of legacy transaction {reference.TransactionId}"
             }
         }) ?? throw new NopException("No service response");
