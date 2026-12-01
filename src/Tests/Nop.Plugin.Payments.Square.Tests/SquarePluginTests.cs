@@ -6,6 +6,7 @@ using Nop.Services.Configuration;
 using Nop.Services.Logging;
 using NUnit.Framework;
 using Square.Models;
+using Square.Models.Enums;
 
 namespace Nop.Plugin.Payments.Square.Tests;
 
@@ -15,17 +16,13 @@ public class SquareCardServiceTests
     [Test]
     public async Task SavedCards_ShowsEnabledCardsWithBrand()
     {
-        var square = new StubSquare().Respond("GET /v2/customers/C1", new RetrieveCustomerResponse
+        var square = new StubSquare().Respond("GET /v2/cards", new ListCardsResponse
         {
-            Customer = new Customer
-            {
-                Id = "C1",
-                Cards =
-                [
-                    new Card { Id = "ccof:1", CardBrand = "VISA", CardType = "CREDIT", Last4 = "1111", ExpMonth = 12, ExpYear = 2030, Enabled = true },
-                    new Card { Id = "ccof:2", CardBrand = "MASTERCARD", CardType = "DEBIT", Last4 = "4444", ExpMonth = 1, ExpYear = 2029, Enabled = false }
-                ]
-            }
+            Cards =
+            [
+                new Card { Id = "ccof:1", CustomerId = "C1", CardBrand = CardBrand.Visa, CardType = CardType.Credit, Last4 = "1111", ExpMonth = 12, ExpYear = 2030, Enabled = true },
+                new Card { Id = "ccof:2", CustomerId = "C1", CardBrand = CardBrand.Mastercard, CardType = CardType.Debit, Last4 = "4444", ExpMonth = 1, ExpYear = 2029, Enabled = false }
+            ]
         });
 
         var cards = await new SquareCardService(square).GetSavedCardsAsync("C1", 1);
@@ -34,6 +31,28 @@ public class SquareCardServiceTests
         Assert.That(cards[0].Brand, Is.EqualTo("Visa"));
         Assert.That(cards[0].CardType, Is.EqualTo("Credit"));
         Assert.That(cards[0].Last4, Is.EqualTo("1111"));
+    }
+
+    [Test]
+    public async Task SavedCards_CustomerWithoutCards_IsEmpty()
+    {
+        var square = new StubSquare().Respond("GET /v2/cards", new ListCardsResponse());
+
+        var cards = await new SquareCardService(square).GetSavedCardsAsync("C1", 1);
+
+        Assert.That(cards, Is.Empty);
+    }
+
+    [Test]
+    public async Task DisableCard_CardOfAnotherCustomer_IsRefused()
+    {
+        var square = new StubSquare().Respond("GET /v2/cards", new ListCardsResponse
+        {
+            Cards = [new Card { Id = "ccof:1", CustomerId = "C1", CardBrand = CardBrand.Visa, Last4 = "1111", Enabled = true }]
+        });
+
+        Assert.ThrowsAsync<NopException>(() => new SquareCardService(square).DisableCardAsync("C1", "ccof:9", 1));
+        Assert.That(square.RequestBodies.Keys, Has.None.StartsWith("POST /v2/cards/"));
     }
 }
 
@@ -49,11 +68,11 @@ public class LegacyTransactionServiceTests
             {
                 Id = "T1",
                 LocationId = "L1",
-                Tenders = [new Tender { Id = "TND1", Type = "CARD", AmountMoney = new Money { Amount = 10000, Currency = "USD" } }],
+                Tenders = [new Tender { Id = "TND1", Type = TenderType.Card, AmountMoney = new Money { Amount = 10000, Currency = Currency.Usd } }],
                 Refunds =
                 [
-                    new Refund { Id = "R1", LocationId = "L1", TenderId = "TND1", Reason = "damaged", Status = "APPROVED", AmountMoney = new Money { Amount = 2500, Currency = "USD" } },
-                    new Refund { Id = "R2", LocationId = "L1", TenderId = "TND1", Reason = "duplicate", Status = "REJECTED", AmountMoney = new Money { Amount = 1000, Currency = "USD" } }
+                    new Refund { Id = "R1", LocationId = "L1", TenderId = "TND1", Reason = "damaged", Status = RefundStatus.Approved, AmountMoney = new Money { Amount = 2500, Currency = Currency.Usd } },
+                    new Refund { Id = "R2", LocationId = "L1", TenderId = "TND1", Reason = "duplicate", Status = RefundStatus.Rejected, AmountMoney = new Money { Amount = 1000, Currency = Currency.Usd } }
                 ]
             }
         });
@@ -61,6 +80,7 @@ public class LegacyTransactionServiceTests
         var balances = await new LegacyTransactionService(square).GetRefundableBalancesAsync(new LegacyTransactionReference("L1", "T1"), 1);
 
         Assert.That(balances.Single().Refundable, Is.EqualTo(7500));
+        Assert.That(balances.Single().Currency, Is.EqualTo("USD"));
     }
 
     [Test]
@@ -83,10 +103,10 @@ public class SquareInventoryServiceTests
         await new SquareInventoryService(square).AdjustStockAsync("VAR1", "L1", 5, new DateTime(2026, 1, 1, 0, 0, 0, DateTimeKind.Utc), 1);
 
         var change = square.RequestBody<BatchChangeInventoryRequest>("POST /v2/inventory/changes/batch-create").Changes!.Single();
-        Assert.That(change.Type, Is.EqualTo("ADJUSTMENT"));
+        Assert.That(change.Type, Is.EqualTo(InventoryChangeType.Adjustment));
         Assert.That(change.Adjustment!.LocationId, Is.EqualTo("L1"));
-        Assert.That(change.Adjustment.FromState, Is.EqualTo("NONE"));
-        Assert.That(change.Adjustment.ToState, Is.EqualTo("IN_STOCK"));
+        Assert.That(change.Adjustment.FromState, Is.EqualTo(InventoryState.None));
+        Assert.That(change.Adjustment.ToState, Is.EqualTo(InventoryState.InStock));
         Assert.That(change.Adjustment.Quantity, Is.EqualTo("5"));
     }
 }
@@ -111,9 +131,31 @@ public class SquareCatalogServiceTests
 
         Assert.That(result, Is.EqualTo(new CatalogSyncResult("ITEM5", "VAR5")));
         var item = square.RequestBody<UpsertCatalogObjectRequest>("POST /v2/catalog/object").Object;
-        Assert.That(item.ItemData!.AvailableOnline, Is.True);
-        Assert.That(item.ItemData.ProductType, Is.EqualTo("REGULAR"));
-        Assert.That(item.ItemData.Variations!.Single().ItemVariationData!.PricingType, Is.EqualTo("FIXED_PRICING"));
+        Assert.That(item.ItemData!.ProductType, Is.EqualTo(CatalogItemProductType.Regular));
+        Assert.That(item.ItemData.Variations!.Single().ItemVariationData!.PricingType, Is.EqualTo(CatalogPricingType.FixedPricing));
+        Assert.That(item.ItemData.Variations!.Single().ItemVariationData!.PriceMoney!.Currency, Is.EqualTo(Currency.Usd));
+    }
+
+    [Test]
+    public void IdempotencyKey_LongProduct_FitsSquareLimitAndStaysStable()
+    {
+        var product = new CatalogProductInfo(5, new string('S', 400), new string('K', 400), "Lamp", "Regular",
+            1999, "USD", Published: true, IsDownload: false, UpdatedOnUtc: new DateTime(2026, 1, 1));
+
+        var key = SquareCatalogService.BuildIdempotencyKey(product);
+
+        Assert.That(key.Length, Is.LessThanOrEqualTo(SquareCatalogService.MaxIdempotencyKeyLength));
+        Assert.That(SquareCatalogService.BuildIdempotencyKey(product), Is.EqualTo(key));
+        Assert.That(SquareCatalogService.BuildIdempotencyKey(product with { UpdatedOnUtc = new DateTime(2026, 1, 2) }), Is.Not.EqualTo(key));
+    }
+
+    [Test]
+    public void IdempotencyKey_ShortProduct_IsUnchanged()
+    {
+        var product = new CatalogProductInfo(5, "Store", "SKU5", "Lamp", "Regular",
+            1999, "USD", Published: true, IsDownload: false, UpdatedOnUtc: new DateTime(2026, 1, 1));
+
+        Assert.That(SquareCatalogService.BuildIdempotencyKey(product), Is.EqualTo("nop:Store:5:SKU5:Regular:20260101000000000"));
     }
 }
 
@@ -125,7 +167,7 @@ public class SquarePaymentManagerTests
     {
         var square = new StubSquare().Respond("POST /v2/payments", new CreatePaymentResponse
         {
-            Errors = [new Error { Category = "PAYMENT_METHOD_ERROR", Code = "CARD_DECLINED", Detail = "Authorization error" }]
+            Errors = [new Error { Category = ErrorCategory.PaymentMethodError, Code = ErrorCode.CardDeclined, Detail = "Authorization error" }]
         }, HttpStatusCode.PaymentRequired);
         var manager = new SquarePaymentManager(square, new Mock<ILogger>().Object, new Mock<ISettingService>().Object, new Mock<IWorkContext>().Object, null);
 
@@ -133,7 +175,7 @@ public class SquarePaymentManagerTests
         {
             SourceId = "cnon:card",
             IdempotencyKey = "key",
-            AmountMoney = new Money { Amount = 100, Currency = "USD" }
+            AmountMoney = new Money { Amount = 100, Currency = Currency.Usd }
         }, 1);
 
         Assert.That(payment, Is.Null);
