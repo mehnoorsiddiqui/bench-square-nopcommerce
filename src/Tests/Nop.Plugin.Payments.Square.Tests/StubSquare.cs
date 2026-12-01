@@ -18,7 +18,8 @@ public class StubSquare : HttpMessageHandler, ISquareClientFactory
     public Dictionary<string, string> RequestBodies { get; } = new();
 
     /// <summary>
-    /// Sets the response of a call, e.g. Respond("GET /v2/customers/C1", new RetrieveCustomerResponse { ... })
+    /// Sets the response of a call, e.g. Respond("GET /v2/customers/C1", new RetrieveCustomerResponse { ... });
+    /// a call that includes the query string ("GET /v2/cards?cursor=P2") takes precedence over one without
     /// </summary>
     public StubSquare Respond(string call, object body, HttpStatusCode status = HttpStatusCode.OK)
     {
@@ -41,7 +42,7 @@ public class StubSquare : HttpMessageHandler, ISquareClientFactory
         if (request.Content != null)
             RequestBodies[call] = await request.Content.ReadAsStringAsync(cancellationToken);
 
-        if (!_responses.TryGetValue(call, out var response))
+        if (!_responses.TryGetValue($"{request.Method} {request.RequestUri.PathAndQuery}", out var response) && !_responses.TryGetValue(call, out response))
             return new HttpResponseMessage(HttpStatusCode.NotFound) { Content = new StringContent("{}", Encoding.UTF8, "application/json") };
 
         return new HttpResponseMessage(response.Status)
