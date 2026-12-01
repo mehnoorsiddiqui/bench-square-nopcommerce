@@ -18,7 +18,13 @@ public class StubSquare : HttpMessageHandler, ISquareClientFactory
     public Dictionary<string, string> RequestBodies { get; } = new();
 
     /// <summary>
-    /// Sets the response of a call, e.g. Respond("GET /v2/customers/C1", new RetrieveCustomerResponse { ... })
+    /// Query strings sent, in order, per call (e.g. "GET /v2/cards" => ["?customer_id=C1&include_disabled=false"])
+    /// </summary>
+    public Dictionary<string, List<string>> RequestQueries { get; } = new();
+
+    /// <summary>
+    /// Sets the response of a call, e.g. Respond("GET /v2/customers/C1", new RetrieveCustomerResponse { ... });
+    /// a call with a query string, e.g. "GET /v2/cards?cursor=next", answers only requests carrying that query parameter
     /// </summary>
     public StubSquare Respond(string call, object body, HttpStatusCode status = HttpStatusCode.OK)
     {
@@ -41,7 +47,16 @@ public class StubSquare : HttpMessageHandler, ISquareClientFactory
         if (request.Content != null)
             RequestBodies[call] = await request.Content.ReadAsStringAsync(cancellationToken);
 
-        if (!_responses.TryGetValue(call, out var response))
+        var query = request.RequestUri.Query;
+        if (!RequestQueries.TryGetValue(call, out var queries))
+            RequestQueries[call] = queries = new List<string>();
+        queries.Add(query);
+
+        //a response set for a query parameter of this request wins over the one set for the bare call
+        var queryParameters = query.TrimStart('?').Split('&', StringSplitOptions.RemoveEmptyEntries);
+        var queryCall = queryParameters.Select(parameter => $"{call}?{parameter}").FirstOrDefault(_responses.ContainsKey);
+
+        if (!_responses.TryGetValue(queryCall ?? call, out var response))
             return new HttpResponseMessage(HttpStatusCode.NotFound) { Content = new StringContent("{}", Encoding.UTF8, "application/json") };
 
         return new HttpResponseMessage(response.Status)
