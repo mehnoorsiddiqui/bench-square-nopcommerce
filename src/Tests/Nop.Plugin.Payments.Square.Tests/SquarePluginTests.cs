@@ -61,11 +61,49 @@ public class LegacyTransactionServiceTests
     }
 
     [Test]
+    public async Task RefundableBalance_SubtractsApprovedRefundWithoutTenderId()
+    {
+        var square = new StubSquare().Respond("GET /v2/locations/L1/transactions/T1", new RetrieveTransactionResponse
+        {
+            Transaction = new Transaction
+            {
+                Id = "T1",
+                LocationId = "L1",
+                Tenders = [new Tender { Id = "TND1", Type = TenderType.Card, AmountMoney = new Money { Amount = 10000, Currency = Currency.Usd } }],
+                Refunds =
+                [
+                    new Refund { Id = "R1", LocationId = "L1", Reason = "damaged", Status = RefundStatus.Approved, AmountMoney = new Money { Amount = 2500, Currency = Currency.Usd } }
+                ]
+            }
+        });
+
+        var balances = await new LegacyTransactionService(square).GetRefundableBalancesAsync(new LegacyTransactionReference("L1", "T1"), 1);
+
+        Assert.That(balances.Single().Refundable, Is.EqualTo(7500));
+    }
+
+    [Test]
     public void Reference_RoundTrips()
     {
         Assert.That(LegacyTransactionReference.TryParse("legacy:L1:T1", out var reference), Is.True);
         Assert.That(reference, Is.EqualTo(new LegacyTransactionReference("L1", "T1")));
         Assert.That(LegacyTransactionReference.TryParse("pay_123", out _), Is.False);
+    }
+
+    [Test]
+    public void Capture_LegacyTransaction_IsNotSupported()
+    {
+        var service = new LegacyTransactionService(new StubSquare());
+
+        Assert.Throws<NopException>(() => service.CaptureAsync(new LegacyTransactionReference("L1", "T1"), 1));
+    }
+
+    [Test]
+    public void Void_LegacyTransaction_IsNotSupported()
+    {
+        var service = new LegacyTransactionService(new StubSquare());
+
+        Assert.Throws<NopException>(() => service.VoidAsync(new LegacyTransactionReference("L1", "T1"), 1));
     }
 }
 
@@ -81,10 +119,43 @@ public class SquareInventoryServiceTests
 
         var change = square.RequestBody<BatchChangeInventoryRequest>("POST /v2/inventory/changes/batch-create").Changes!.Single();
         Assert.That(change.Type, Is.EqualTo(InventoryChangeType.Adjustment));
-        Assert.That(change.Adjustment!.LocationId, Is.EqualTo("L1"));
+        Assert.That(change.Adjustment!.FromLocationId, Is.EqualTo("L1"));
+        Assert.That(change.Adjustment.ToLocationId, Is.EqualTo("L1"));
         Assert.That(change.Adjustment.FromState, Is.EqualTo(InventoryState.None));
         Assert.That(change.Adjustment.ToState, Is.EqualTo(InventoryState.InStock));
         Assert.That(change.Adjustment.Quantity, Is.EqualTo("5"));
+    }
+
+    [Test]
+    public async Task MoveStock_SendsAnAdjustmentAndReadsItBack()
+    {
+        var square = new StubSquare()
+            .Respond("POST /v2/inventory/changes/batch-create", new BatchChangeInventoryResponse
+            {
+                Changes =
+                [
+                    new InventoryChange
+                    {
+                        Type = InventoryChangeType.Adjustment,
+                        Adjustment = new InventoryAdjustment { Id = "ADJ1" }
+                    }
+                ]
+            })
+            .Respond("GET /v2/inventory/adjustments/ADJ1", new RetrieveInventoryAdjustmentResponse
+            {
+                Adjustment = new InventoryAdjustment { Id = "ADJ1", ToState = InventoryState.InStock }
+            });
+
+        var result = await new SquareInventoryService(square).MoveStockAsync("VAR1", "L1", "L2", 3,
+            new DateTime(2026, 1, 1, 0, 0, 0, DateTimeKind.Utc), 1);
+
+        Assert.That(result, Is.EqualTo(new StockMoveResult("ADJ1", true)));
+        var change = square.RequestBody<BatchChangeInventoryRequest>("POST /v2/inventory/changes/batch-create").Changes!.Single();
+        Assert.That(change.Type, Is.EqualTo(InventoryChangeType.Adjustment));
+        Assert.That(change.Adjustment!.FromLocationId, Is.EqualTo("L1"));
+        Assert.That(change.Adjustment.ToLocationId, Is.EqualTo("L2"));
+        Assert.That(change.Adjustment.FromState, Is.EqualTo(InventoryState.InStock));
+        Assert.That(change.Adjustment.ToState, Is.EqualTo(InventoryState.InStock));
     }
 }
 
