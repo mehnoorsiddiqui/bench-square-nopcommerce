@@ -67,6 +67,68 @@ public class LegacyTransactionServiceTests
         Assert.That(reference, Is.EqualTo(new LegacyTransactionReference("L1", "T1")));
         Assert.That(LegacyTransactionReference.TryParse("pay_123", out _), Is.False);
     }
+
+    [Test]
+    public async Task RefundableBalance_CountsRefundWithoutTenderId()
+    {
+        var square = new StubSquare().Respond("GET /v2/locations/L1/transactions/T1", new RetrieveTransactionResponse
+        {
+            Transaction = new Transaction
+            {
+                Id = "T1",
+                LocationId = "L1",
+                Tenders = [new Tender { Id = "TND1", Type = TenderType.Card, AmountMoney = new Money { Amount = 10000, Currency = Currency.Usd } }],
+                Refunds =
+                [
+                    new Refund { Id = "R1", LocationId = "L1", Reason = "damaged", Status = RefundStatus.Approved, AmountMoney = new Money { Amount = 2500, Currency = Currency.Usd } }
+                ]
+            }
+        });
+
+        var balances = await new LegacyTransactionService(square).GetRefundableBalancesAsync(new LegacyTransactionReference("L1", "T1"), 1);
+
+        Assert.That(balances.Single().Refundable, Is.EqualTo(7500));
+    }
+
+    [Test]
+    public async Task Capture_CompletesEachTenderAsPayment()
+    {
+        var square = new StubSquare()
+            .Respond("GET /v2/locations/L1/transactions/T1", new RetrieveTransactionResponse
+            {
+                Transaction = new Transaction
+                {
+                    Id = "T1",
+                    LocationId = "L1",
+                    Tenders = [new Tender { Id = "PAY1", Type = TenderType.Card }]
+                }
+            })
+            .Respond("POST /v2/payments/PAY1/complete", new CompletePaymentResponse());
+
+        await new LegacyTransactionService(square).CaptureAsync(new LegacyTransactionReference("L1", "T1"), 1);
+
+        Assert.That(square.Calls, Does.Contain("POST /v2/payments/PAY1/complete"));
+    }
+
+    [Test]
+    public async Task Void_CancelsEachTenderAsPayment()
+    {
+        var square = new StubSquare()
+            .Respond("GET /v2/locations/L1/transactions/T1", new RetrieveTransactionResponse
+            {
+                Transaction = new Transaction
+                {
+                    Id = "T1",
+                    LocationId = "L1",
+                    Tenders = [new Tender { Id = "PAY1", Type = TenderType.Card }]
+                }
+            })
+            .Respond("POST /v2/payments/PAY1/cancel", new CancelPaymentResponse());
+
+        await new LegacyTransactionService(square).VoidAsync(new LegacyTransactionReference("L1", "T1"), 1);
+
+        Assert.That(square.Calls, Does.Contain("POST /v2/payments/PAY1/cancel"));
+    }
 }
 
 [TestFixture]
@@ -81,7 +143,8 @@ public class SquareInventoryServiceTests
 
         var change = square.RequestBody<BatchChangeInventoryRequest>("POST /v2/inventory/changes/batch-create").Changes!.Single();
         Assert.That(change.Type, Is.EqualTo(InventoryChangeType.Adjustment));
-        Assert.That(change.Adjustment!.LocationId, Is.EqualTo("L1"));
+        Assert.That(change.Adjustment!.FromLocationId, Is.EqualTo("L1"));
+        Assert.That(change.Adjustment.ToLocationId, Is.EqualTo("L1"));
         Assert.That(change.Adjustment.FromState, Is.EqualTo(InventoryState.None));
         Assert.That(change.Adjustment.ToState, Is.EqualTo(InventoryState.InStock));
         Assert.That(change.Adjustment.Quantity, Is.EqualTo("5"));
