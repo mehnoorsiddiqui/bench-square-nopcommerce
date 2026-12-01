@@ -3,6 +3,7 @@ using System.Text.Json;
 using Nop.Core;
 using Square.Core.ErrorResponse;
 using Square.Core.Exceptions;
+using Square.Models.Enums;
 using Square.Models;
 using Square.Requests.CustomerCustomAttributes;
 
@@ -68,7 +69,7 @@ public class SquareCustomerLinkService
                         {
                             ["$ref"] = "https://developer-production-s.squarecdn.com/schemas/v1/common.json#squareup.common.String"
                         },
-                        Visibility = "VISIBILITY_HIDDEN"
+                        Visibility = CustomAttributeDefinitionVisibility.VisibilityHidden
                     }
                 }
             }) ?? throw new NopException("No service response");
