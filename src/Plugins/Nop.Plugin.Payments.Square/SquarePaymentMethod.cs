@@ -24,6 +24,7 @@ using Nop.Services.Plugins;
 using Nop.Services.ScheduleTasks;
 using Nop.Web.Framework.UI;
 using SquareModel = Square.Models;
+using SquareEnums = Square.Models.Enums;
 
 namespace Nop.Plugin.Payments.Square;
 
@@ -115,6 +116,30 @@ public class SquarePaymentMethod : BasePlugin, IPaymentMethod
         }
 
         return false;
+    }
+
+    /// <summary>
+    /// Gets the Square currency of a store currency
+    /// </summary>
+    /// <param name="currency">Store currency</param>
+    /// <returns>Square currency</returns>
+    private static SquareEnums.Currency GetSquareCurrency(Currency currency)
+    {
+        //Square accepts only the currencies it declares; a code it does not know cannot be sent
+        if (!SquareEnums.Currency.TryGetKnownValue(currency.CurrencyCode?.ToUpperInvariant(), out var squareCurrency) || squareCurrency == null)
+            throw new NopException($"The {currency.CurrencyCode} currency is not supported by the Square");
+
+        return squareCurrency;
+    }
+
+    /// <summary>
+    /// Gets the Square country of a two-letter ISO country code
+    /// </summary>
+    /// <param name="twoLetterIsoCode">Two-letter ISO country code</param>
+    /// <returns>Square country; null when the code is empty or not one Square declares</returns>
+    private static SquareEnums.Country GetSquareCountry(string twoLetterIsoCode)
+    {
+        return SquareEnums.Country.TryGetKnownValue(twoLetterIsoCode?.ToUpperInvariant(), out var squareCountry) ? squareCountry : null;
     }
 
     /// <summary>
@@ -215,7 +240,7 @@ public class SquarePaymentMethod : BasePlugin, IPaymentMethod
                 AdministrativeDistrictLevel1 = CommonHelper.EnsureMaximumLength((await _stateProvinceService.GetStateProvinceByAddressAsync(address))?.Abbreviation, 200),
                 AdministrativeDistrictLevel2 = CommonHelper.EnsureMaximumLength(address.County, 200),
                 Country = string.Equals(country?.TwoLetterIsoCode, new RegionInfo(country?.TwoLetterIsoCode).TwoLetterISORegionName, StringComparison.InvariantCultureIgnoreCase)
-                    ? country?.TwoLetterIsoCode : null,
+                    ? GetSquareCountry(country?.TwoLetterIsoCode) : null,
                 FirstName = CommonHelper.EnsureMaximumLength(address.FirstName, 300),
                 LastName = CommonHelper.EnsureMaximumLength(address.LastName, 300),
                 Locality = CommonHelper.EnsureMaximumLength(address.City, 300),
@@ -237,7 +262,7 @@ public class SquarePaymentMethod : BasePlugin, IPaymentMethod
         //the amount of money, in the smallest denomination of the currency indicated by currency. For example, when currency is USD, amount is in cents;
         //most currencies consist of 100 units of smaller denomination, so we multiply the total by 100
         var orderTotal = (int)(paymentRequest.OrderTotal * 100);
-        var amountMoney = new SquareModel.Money { Amount = orderTotal, Currency = currency.CurrencyCode };
+        var amountMoney = new SquareModel.Money { Amount = orderTotal, Currency = GetSquareCurrency(currency) };
 
         //try to get the verification token if exists
         var tokenKey = await _localizationService.GetResourceAsync("Plugins.Payments.Square.Fields.Token.Key");
@@ -508,7 +533,7 @@ public class SquarePaymentMethod : BasePlugin, IPaymentMethod
         //the amount of money in the smallest denomination of the currency indicated by currency. For example, when currency is USD, amount is in cents;
         //most currencies consist of 100 units of smaller denomination, so we multiply the total by 100
         var orderTotal = (int)(refundPaymentRequest.AmountToRefund * 100);
-        var amountMoney = new SquareModel.Money { Amount = orderTotal, Currency = currency.CurrencyCode };
+        var amountMoney = new SquareModel.Money { Amount = orderTotal, Currency = GetSquareCurrency(currency) };
 
         //first try to get the transaction for current store
         var storeId = (await _storeContext.GetCurrentStoreAsync()).Id;

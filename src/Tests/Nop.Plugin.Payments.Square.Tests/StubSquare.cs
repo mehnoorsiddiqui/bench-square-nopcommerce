@@ -1,4 +1,4 @@
-using System.Net;
+﻿using System.Net;
 using System.Text;
 using System.Text.Json;
 using Nop.Plugin.Payments.Square.Services;
@@ -13,16 +13,25 @@ namespace Nop.Plugin.Payments.Square.Tests;
 /// </summary>
 public class StubSquare : HttpMessageHandler, ISquareClientFactory
 {
-    private readonly Dictionary<string, (HttpStatusCode Status, object Body)> _responses = new();
+    private readonly Dictionary<string, Queue<(HttpStatusCode Status, object Body)>> _responses = new();
 
     public Dictionary<string, string> RequestBodies { get; } = new();
 
     /// <summary>
-    /// Sets the response of a call, e.g. Respond("GET /v2/customers/C1", new RetrieveCustomerResponse { ... })
+    /// The URIs each call was made with, in order (to assert query parameters)
+    /// </summary>
+    public Dictionary<string, List<Uri>> RequestUris { get; } = new();
+
+    /// <summary>
+    /// Sets the response of a call, e.g. Respond("GET /v2/customers/C1", new RetrieveCustomerResponse { ... });
+    /// responding to the same call again queues the next page, and the last response repeats
     /// </summary>
     public StubSquare Respond(string call, object body, HttpStatusCode status = HttpStatusCode.OK)
     {
-        _responses[call] = (status, body);
+        if (!_responses.TryGetValue(call, out var queue))
+            _responses[call] = queue = new Queue<(HttpStatusCode Status, object Body)>();
+
+        queue.Enqueue((status, body));
         return this;
     }
 
@@ -41,8 +50,14 @@ public class StubSquare : HttpMessageHandler, ISquareClientFactory
         if (request.Content != null)
             RequestBodies[call] = await request.Content.ReadAsStringAsync(cancellationToken);
 
-        if (!_responses.TryGetValue(call, out var response))
+        if (!RequestUris.TryGetValue(call, out var uris))
+            RequestUris[call] = uris = new List<Uri>();
+        uris.Add(request.RequestUri);
+
+        if (!_responses.TryGetValue(call, out var queue))
             return new HttpResponseMessage(HttpStatusCode.NotFound) { Content = new StringContent("{}", Encoding.UTF8, "application/json") };
+
+        var response = queue.Count > 1 ? queue.Dequeue() : queue.Peek();
 
         return new HttpResponseMessage(response.Status)
         {
