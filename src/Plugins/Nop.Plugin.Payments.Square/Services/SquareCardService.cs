@@ -1,5 +1,6 @@
 using Nop.Core;
 using Square.Models;
+using Square.Models.Enums;
 using Square.Requests.Cards;
 using Square.Requests.Customers;
 
@@ -40,27 +41,23 @@ public class SquareCardService
 
     private static SavedCardInfo ToSavedCard(Card card)
     {
-        var brand = card.CardBrand switch
-        {
-            "VISA" => "Visa",
-            "MASTERCARD" => "Mastercard",
-            "AMERICAN_EXPRESS" => "American Express",
-            "DISCOVER" => "Discover",
-            "DISCOVER_DINERS" => "Diners Club",
-            "JCB" => "JCB",
-            "CHINA_UNIONPAY" => "UnionPay",
-            "SQUARE_GIFT_CARD" => "Square Gift Card",
-            "INTERAC" => "Interac",
-            "EFTPOS" => "EFTPOS",
-            _ => "Card"
-        };
+        var brand =
+            card.CardBrand == CardBrand.Visa ? "Visa"
+            : card.CardBrand == CardBrand.Mastercard ? "Mastercard"
+            : card.CardBrand == CardBrand.AmericanExpress ? "American Express"
+            : card.CardBrand == CardBrand.Discover ? "Discover"
+            : card.CardBrand == CardBrand.DiscoverDiners ? "Diners Club"
+            : card.CardBrand == CardBrand.Jcb ? "JCB"
+            : card.CardBrand == CardBrand.ChinaUnionpay ? "UnionPay"
+            : card.CardBrand == CardBrand.SquareGiftCard ? "Square Gift Card"
+            : card.CardBrand == CardBrand.Interac ? "Interac"
+            : card.CardBrand == CardBrand.Eftpos ? "EFTPOS"
+            : "Card";
 
-        var cardType = card.CardType switch
-        {
-            "CREDIT" => "Credit",
-            "DEBIT" => "Debit",
-            _ => null
-        };
+        var cardType =
+            card.CardType == CardType.Credit ? "Credit"
+            : card.CardType == CardType.Debit ? "Debit"
+            : null;
 
         return new SavedCardInfo(card.Id, brand, cardType, card.Last4, card.ExpMonth, card.ExpYear);
     }
@@ -86,7 +83,12 @@ public class SquareCardService
 
         SquareResponse.ThrowIfErrors(response.Errors);
 
-        return (response.Customer?.Cards ?? [])
+        var cardsResponse = await client.Cards.ListCards(new ListCardsRequest { CustomerId = squareCustomerId, IncludeDisabled = true })
+            ?? throw new NopException("No service response");
+
+        SquareResponse.ThrowIfErrors(cardsResponse.Errors);
+
+        return (cardsResponse.Cards ?? [])
             .Where(card => card.Enabled != false)
             .Select(ToSavedCard)
             .ToList();
