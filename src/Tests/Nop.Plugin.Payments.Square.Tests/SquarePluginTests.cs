@@ -32,6 +32,19 @@ public class SquareCardServiceTests
         Assert.That(cards[0].CardType, Is.EqualTo("Credit"));
         Assert.That(cards[0].Last4, Is.EqualTo("1111"));
     }
+
+    [Test]
+    public async Task SavedCards_ShowsNewCardBrands()
+    {
+        var square = new StubSquare().Respond("GET /v2/cards", new ListCardsResponse
+        {
+            Cards = [new Card { Id = "ccof:3", CardBrand = CardBrand.Quicpay, Last4 = "3333", ExpMonth = 1, ExpYear = 2030, Enabled = true }]
+        });
+
+        var cards = await new SquareCardService(square).GetSavedCardsAsync("C1", 1);
+
+        Assert.That(cards.Single().Brand, Is.EqualTo("QUICPay"));
+    }
 }
 
 [TestFixture]
@@ -81,10 +94,42 @@ public class SquareInventoryServiceTests
 
         var change = square.RequestBody<BatchChangeInventoryRequest>("POST /v2/inventory/changes/batch-create").Changes!.Single();
         Assert.That(change.Type, Is.EqualTo(InventoryChangeType.Adjustment));
-        Assert.That(change.Adjustment!.LocationId, Is.EqualTo("L1"));
+        Assert.That(change.Adjustment!.FromLocationId, Is.EqualTo("L1"));
+        Assert.That(change.Adjustment.ToLocationId, Is.EqualTo("L1"));
         Assert.That(change.Adjustment.FromState, Is.EqualTo(InventoryState.None));
         Assert.That(change.Adjustment.ToState, Is.EqualTo(InventoryState.InStock));
         Assert.That(change.Adjustment.Quantity, Is.EqualTo("5"));
+    }
+
+    [Test]
+    public async Task MoveStock_CreatesStartsAndReceivesATransferOrder()
+    {
+        var square = new StubSquare()
+            .Respond("POST /v2/transfer-orders", new CreateTransferOrderResponse
+            {
+                TransferOrder = new TransferOrder
+                {
+                    Id = "TO1",
+                    LineItems = [new TransferOrderLine { Uid = "LINE1", ItemVariationId = "VAR1", QuantityOrdered = "5" }]
+                }
+            })
+            .Respond("POST /v2/transfer-orders/TO1/start", new StartTransferOrderResponse
+            {
+                TransferOrder = new TransferOrder { Id = "TO1", Status = TransferOrderStatus.Started }
+            })
+            .Respond("POST /v2/transfer-orders/TO1/receive", new ReceiveTransferOrderResponse
+            {
+                TransferOrder = new TransferOrder { Id = "TO1", Status = TransferOrderStatus.Completed }
+            });
+
+        var result = await new SquareInventoryService(square).MoveStockAsync("VAR1", "FROM", "TO", 5,
+            new DateTime(2026, 1, 1, 0, 0, 0, DateTimeKind.Utc), 1);
+
+        Assert.That(result, Is.EqualTo(new StockMoveResult("TO1", true)));
+        var create = square.RequestBody<CreateTransferOrderRequest>("POST /v2/transfer-orders");
+        Assert.That(create.TransferOrder.SourceLocationId, Is.EqualTo("FROM"));
+        Assert.That(create.TransferOrder.DestinationLocationId, Is.EqualTo("TO"));
+        Assert.That(create.TransferOrder.LineItems!.Single().ItemVariationId, Is.EqualTo("VAR1"));
     }
 }
 

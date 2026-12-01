@@ -129,7 +129,7 @@ public class SquarePaymentManager
     /// </summary>
     private static string DescribeError(Error error)
     {
-        if (error.Code == ErrorCode.CardDeclined || error.Code == ErrorCode.GenericDecline)
+        if (error.Code == ErrorCode.CardDeclined || error.Code == ErrorCode.GenericDecline || error.Code == ErrorCode.ReaderDeclined)
             return "The card was declined. Please use a different card.";
         if (error.Code == ErrorCode.InsufficientFunds)
             return "The card has insufficient funds.";
