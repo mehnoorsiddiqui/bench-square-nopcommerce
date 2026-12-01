@@ -32,6 +32,19 @@ public class SquareCardServiceTests
         Assert.That(cards[0].CardType, Is.EqualTo("Credit"));
         Assert.That(cards[0].Last4, Is.EqualTo("1111"));
     }
+
+    [Test]
+    public async Task SavedCards_MapsBrandsAddedInSdkFiveToCard()
+    {
+        var square = new StubSquare().Respond("GET /v2/cards", new ListCardsResponse
+        {
+            Cards = [new Card { Id = "ccof:3", CardBrand = CardBrand.Quicpay, Last4 = "9999", Enabled = true }]
+        });
+
+        var cards = await new SquareCardService(square).GetSavedCardsAsync("C1", 1);
+
+        Assert.That(cards.Single().Brand, Is.EqualTo("Card"));
+    }
 }
 
 [TestFixture]
@@ -81,10 +94,44 @@ public class SquareInventoryServiceTests
 
         var change = square.RequestBody<BatchChangeInventoryRequest>("POST /v2/inventory/changes/batch-create").Changes!.Single();
         Assert.That(change.Type, Is.EqualTo(InventoryChangeType.Adjustment));
-        Assert.That(change.Adjustment!.LocationId, Is.EqualTo("L1"));
+        Assert.That(change.Adjustment!.FromLocationId, Is.EqualTo("L1"));
+        Assert.That(change.Adjustment.ToLocationId, Is.EqualTo("L1"));
         Assert.That(change.Adjustment.FromState, Is.EqualTo(InventoryState.None));
         Assert.That(change.Adjustment.ToState, Is.EqualTo(InventoryState.InStock));
         Assert.That(change.Adjustment.Quantity, Is.EqualTo("5"));
+    }
+
+    [Test]
+    public async Task MoveStock_SendsAnAdjustmentBetweenLocations()
+    {
+        var square = new StubSquare().Respond("POST /v2/inventory/changes/batch-create", new BatchChangeInventoryResponse
+        {
+            Changes =
+            [
+                new InventoryChange
+                {
+                    Type = InventoryChangeType.Adjustment,
+                    Adjustment = new InventoryAdjustment
+                    {
+                        Id = "A1",
+                        FromLocationId = "L1",
+                        ToLocationId = "L2",
+                        FromState = InventoryState.InStock,
+                        ToState = InventoryState.InStock
+                    }
+                }
+            ]
+        });
+
+        var result = await new SquareInventoryService(square).MoveStockAsync("VAR1", "L1", "L2", 3,
+            new DateTime(2026, 1, 1, 0, 0, 0, DateTimeKind.Utc), 1);
+
+        Assert.That(result, Is.EqualTo(new StockMoveResult("A1", true)));
+        var change = square.RequestBody<BatchChangeInventoryRequest>("POST /v2/inventory/changes/batch-create").Changes!.Single();
+        Assert.That(change.Type, Is.EqualTo(InventoryChangeType.Adjustment));
+        Assert.That(change.Adjustment!.FromLocationId, Is.EqualTo("L1"));
+        Assert.That(change.Adjustment.ToLocationId, Is.EqualTo("L2"));
+        Assert.That(change.Adjustment.Quantity, Is.EqualTo("3"));
     }
 }
 

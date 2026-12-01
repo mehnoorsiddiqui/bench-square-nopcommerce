@@ -93,18 +93,15 @@ public class LegacyTransactionService
     /// <param name="reference">Legacy transaction reference</param>
     /// <param name="storeId">Store identifier</param>
     /// <returns>A task that represents the asynchronous operation</returns>
-    public async Task CaptureAsync(LegacyTransactionReference reference, int storeId)
+    public Task CaptureAsync(LegacyTransactionReference reference, int storeId)
     {
         ArgumentNullException.ThrowIfNull(reference);
 
-        var client = await _squareClientFactory.CreateAsync(storeId);
-        var response = await client.Transactions.CaptureTransaction(new CaptureTransactionRequest
-        {
-            LocationId = reference.LocationId,
-            TransactionId = reference.TransactionId
-        }) ?? throw new NopException("No service response");
-
-        SquareResponse.ThrowIfErrors(response.Errors);
+        //ApimaticBench.Square 5.0.0 removed the legacy Transactions capture endpoint, with no replacement
+        //for a transaction identifier; report the failure the same way a provider failure is reported
+        return Task.FromException(new SquareServiceException(
+            $"Square cannot capture legacy transaction {reference.TransactionId}: the CaptureTransaction operation was removed in ApimaticBench.Square 5.0.0",
+            new NotSupportedException("Transactions.CaptureTransaction is not available in ApimaticBench.Square 5.0.0")));
     }
 
     /// <summary>
@@ -113,18 +110,15 @@ public class LegacyTransactionService
     /// <param name="reference">Legacy transaction reference</param>
     /// <param name="storeId">Store identifier</param>
     /// <returns>A task that represents the asynchronous operation</returns>
-    public async Task VoidAsync(LegacyTransactionReference reference, int storeId)
+    public Task VoidAsync(LegacyTransactionReference reference, int storeId)
     {
         ArgumentNullException.ThrowIfNull(reference);
 
-        var client = await _squareClientFactory.CreateAsync(storeId);
-        var response = await client.Transactions.VoidTransaction(new VoidTransactionRequest
-        {
-            LocationId = reference.LocationId,
-            TransactionId = reference.TransactionId
-        }) ?? throw new NopException("No service response");
-
-        SquareResponse.ThrowIfErrors(response.Errors);
+        //ApimaticBench.Square 5.0.0 removed the legacy Transactions void endpoint, with no replacement
+        //for a transaction identifier; report the failure the same way a provider failure is reported
+        return Task.FromException(new SquareServiceException(
+            $"Square cannot void legacy transaction {reference.TransactionId}: the VoidTransaction operation was removed in ApimaticBench.Square 5.0.0",
+            new NotSupportedException("Transactions.VoidTransaction is not available in ApimaticBench.Square 5.0.0")));
     }
 
     /// <summary>
