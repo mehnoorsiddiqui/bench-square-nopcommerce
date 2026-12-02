@@ -32,6 +32,22 @@ public class SquareCardServiceTests
         Assert.That(cards[0].CardType, Is.EqualTo("Credit"));
         Assert.That(cards[0].Last4, Is.EqualTo("1111"));
     }
+
+    [Test]
+    public async Task SavedCards_CardBrandsAddedInFiveAreShownAsCard()
+    {
+        var square = new StubSquare().Respond("GET /v2/cards", new ListCardsResponse
+        {
+            Cards =
+            [
+                new Card { Id = "ccof:3", CardBrand = CardBrand.Quicpay, CardType = CardType.Credit, Last4 = "2222", ExpMonth = 1, ExpYear = 2030, Enabled = true }
+            ]
+        });
+
+        var cards = await new SquareCardService(square).GetSavedCardsAsync("C1", 1);
+
+        Assert.That(cards.Single().Brand, Is.EqualTo("Card"));
+    }
 }
 
 [TestFixture]
@@ -81,7 +97,8 @@ public class SquareInventoryServiceTests
 
         var change = square.RequestBody<BatchChangeInventoryRequest>("POST /v2/inventory/changes/batch-create").Changes!.Single();
         Assert.That(change.Type, Is.EqualTo(InventoryChangeType.Adjustment));
-        Assert.That(change.Adjustment!.LocationId, Is.EqualTo("L1"));
+        Assert.That(change.Adjustment!.FromLocationId, Is.EqualTo("L1"));
+        Assert.That(change.Adjustment.ToLocationId, Is.EqualTo("L1"));
         Assert.That(change.Adjustment.FromState, Is.EqualTo(InventoryState.None));
         Assert.That(change.Adjustment.ToState, Is.EqualTo(InventoryState.InStock));
         Assert.That(change.Adjustment.Quantity, Is.EqualTo("5"));

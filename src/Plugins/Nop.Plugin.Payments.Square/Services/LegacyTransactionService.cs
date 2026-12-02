@@ -1,7 +1,9 @@
 using System.Diagnostics.CodeAnalysis;
 using Nop.Core;
+using Square;
 using Square.Models;
 using Square.Models.Enums;
+using Square.Requests.Payments;
 using Square.Requests.Refunds;
 using Square.Requests.Transactions;
 
@@ -83,6 +85,35 @@ public class LegacyTransactionService
         return refund.Status == RefundStatus.Pending || refund.Status == RefundStatus.Approved;
     }
 
+    /// <summary>
+    /// Gets the tenders of a legacy transaction; each tender's identifier is the identifier of its payment
+    /// </summary>
+    private static async Task<IReadOnlyList<Tender>> GetTendersAsync(SquareClient client, LegacyTransactionReference reference)
+    {
+        var response = await client.Transactions.RetrieveTransaction(new RetrieveTransactionRequest
+        {
+            LocationId = reference.LocationId,
+            TransactionId = reference.TransactionId
+        }) ?? throw new NopException("No service response");
+
+        SquareResponse.ThrowIfErrors(response.Errors);
+
+        var transaction = response.Transaction ?? throw new NopException($"Transaction {reference.TransactionId} was not found");
+        var tenders = transaction.Tenders ?? [];
+        if (!tenders.Any())
+            throw new NopException($"Transaction {reference.TransactionId} has no tenders");
+
+        return tenders;
+    }
+
+    /// <summary>
+    /// Gets the payment identifier of a legacy tender
+    /// </summary>
+    private static string GetPaymentId(Tender tender, LegacyTransactionReference reference)
+    {
+        return tender.Id ?? throw new NopException($"Transaction {reference.TransactionId} has a tender without an identifier");
+    }
+
     #endregion
 
     #region Methods
@@ -98,13 +129,19 @@ public class LegacyTransactionService
         ArgumentNullException.ThrowIfNull(reference);
 
         var client = await _squareClientFactory.CreateAsync(storeId);
-        var response = await client.Transactions.CaptureTransaction(new CaptureTransactionRequest
-        {
-            LocationId = reference.LocationId,
-            TransactionId = reference.TransactionId
-        }) ?? throw new NopException("No service response");
+        var tenders = await GetTendersAsync(client, reference);
 
-        SquareResponse.ThrowIfErrors(response.Errors);
+        //a legacy transaction's tenders are payments in the Payments API
+        foreach (var tender in tenders)
+        {
+            var response = await client.Payments.CompletePayment(new CompletePaymentOperationRequest
+            {
+                PaymentId = GetPaymentId(tender, reference),
+                Body = new CompletePaymentRequest()
+            }) ?? throw new NopException("No service response");
+
+            SquareResponse.ThrowIfErrors(response.Errors);
+        }
     }
 
     /// <summary>
@@ -118,13 +155,18 @@ public class LegacyTransactionService
         ArgumentNullException.ThrowIfNull(reference);
 
         var client = await _squareClientFactory.CreateAsync(storeId);
-        var response = await client.Transactions.VoidTransaction(new VoidTransactionRequest
-        {
-            LocationId = reference.LocationId,
-            TransactionId = reference.TransactionId
-        }) ?? throw new NopException("No service response");
+        var tenders = await GetTendersAsync(client, reference);
 
-        SquareResponse.ThrowIfErrors(response.Errors);
+        //a legacy transaction's tenders are payments in the Payments API
+        foreach (var tender in tenders)
+        {
+            var response = await client.Payments.CancelPayment(new CancelPaymentRequest
+            {
+                PaymentId = GetPaymentId(tender, reference)
+            }) ?? throw new NopException("No service response");
+
+            SquareResponse.ThrowIfErrors(response.Errors);
+        }
     }
 
     /// <summary>
