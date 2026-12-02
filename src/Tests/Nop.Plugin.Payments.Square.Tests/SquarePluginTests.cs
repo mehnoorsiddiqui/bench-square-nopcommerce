@@ -61,6 +61,42 @@ public class LegacyTransactionServiceTests
     }
 
     [Test]
+    public async Task RefundableBalance_RefundWithoutTender_CountsAgainstTheTransaction()
+    {
+        var square = new StubSquare().Respond("GET /v2/locations/L1/transactions/T1", new RetrieveTransactionResponse
+        {
+            Transaction = new Transaction
+            {
+                Id = "T1",
+                LocationId = "L1",
+                Tenders = [new Tender { Id = "TND1", Type = TenderType.Card, AmountMoney = new Money { Amount = 10000, Currency = Currency.Usd } }],
+                Refunds = [new Refund { Id = "R1", LocationId = "L1", Reason = "damaged", Status = RefundStatus.Approved, AmountMoney = new Money { Amount = 2500, Currency = Currency.Usd } }]
+            }
+        });
+
+        var balances = await new LegacyTransactionService(square).GetRefundableBalancesAsync(new LegacyTransactionReference("L1", "T1"), 1);
+
+        Assert.That(balances.Single().Refundable, Is.EqualTo(7500));
+    }
+
+    [Test]
+    public async Task CaptureAndVoid_UseThePaymentOfEachTender()
+    {
+        var square = new StubSquare()
+            .Respond("GET /v2/locations/L1/transactions/T1", new RetrieveTransactionResponse
+            {
+                Transaction = new Transaction { Id = "T1", Tenders = [new Tender { Id = "TND1", Type = TenderType.Card }] }
+            })
+            .Respond("POST /v2/payments/TND1/complete", new CompletePaymentResponse())
+            .Respond("POST /v2/payments/TND1/cancel", new CancelPaymentResponse());
+        var service = new LegacyTransactionService(square);
+
+        //an unstubbed route answers 404, so both calls only succeed when they reach the tender's payment
+        Assert.DoesNotThrowAsync(() => service.CaptureAsync(new LegacyTransactionReference("L1", "T1"), 1));
+        Assert.DoesNotThrowAsync(() => service.VoidAsync(new LegacyTransactionReference("L1", "T1"), 1));
+    }
+
+    [Test]
     public void Reference_RoundTrips()
     {
         Assert.That(LegacyTransactionReference.TryParse("legacy:L1:T1", out var reference), Is.True);
@@ -81,10 +117,32 @@ public class SquareInventoryServiceTests
 
         var change = square.RequestBody<BatchChangeInventoryRequest>("POST /v2/inventory/changes/batch-create").Changes!.Single();
         Assert.That(change.Type, Is.EqualTo(InventoryChangeType.Adjustment));
-        Assert.That(change.Adjustment!.LocationId, Is.EqualTo("L1"));
+        Assert.That(change.Adjustment!.FromLocationId, Is.EqualTo("L1"));
+        Assert.That(change.Adjustment.ToLocationId, Is.EqualTo("L1"));
         Assert.That(change.Adjustment.FromState, Is.EqualTo(InventoryState.None));
         Assert.That(change.Adjustment.ToState, Is.EqualTo(InventoryState.InStock));
         Assert.That(change.Adjustment.Quantity, Is.EqualTo("5"));
+    }
+}
+
+[TestFixture]
+public class SquareInventoryTransferTests
+{
+    [Test]
+    public async Task MoveStock_CreatesAndStartsATransferOrder()
+    {
+        var square = new StubSquare()
+            .Respond("POST /v2/transfer-orders", new CreateTransferOrderResponse { TransferOrder = new TransferOrder { Id = "TO1", SourceLocationId = "L1", DestinationLocationId = "L2", Status = TransferOrderStatus.Draft } })
+            .Respond("POST /v2/transfer-orders/TO1/start", new StartTransferOrderResponse { TransferOrder = new TransferOrder { Id = "TO1", Status = TransferOrderStatus.Started } })
+            .Respond("GET /v2/transfer-orders/TO1", new RetrieveTransferOrderResponse { TransferOrder = new TransferOrder { Id = "TO1", Status = TransferOrderStatus.Started } });
+
+        var result = await new SquareInventoryService(square).MoveStockAsync("VAR1", "L1", "L2", 3, new DateTime(2026, 1, 1, 0, 0, 0, DateTimeKind.Utc), 1);
+
+        Assert.That(result, Is.EqualTo(new StockMoveResult("TO1", false)));
+        var created = square.RequestBody<CreateTransferOrderRequest>("POST /v2/transfer-orders").TransferOrder;
+        Assert.That(created.SourceLocationId, Is.EqualTo("L1"));
+        Assert.That(created.DestinationLocationId, Is.EqualTo("L2"));
+        Assert.That(created.LineItems!.Single().QuantityOrdered, Is.EqualTo("3"));
     }
 }
 
