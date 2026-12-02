@@ -2,6 +2,7 @@ using System.Diagnostics.CodeAnalysis;
 using Nop.Core;
 using Square.Models;
 using Square.Models.Enums;
+using Square.Requests.Payments;
 using Square.Requests.Refunds;
 using Square.Requests.Transactions;
 
@@ -83,6 +84,22 @@ public class LegacyTransactionService
         return refund.Status == RefundStatus.Pending || refund.Status == RefundStatus.Approved;
     }
 
+    /// <summary>
+    /// Reads a legacy transaction; the Payments API identifies its payment by the tender
+    /// </summary>
+    private static async Task<Transaction> RetrieveTransactionAsync(global::Square.SquareClient client, LegacyTransactionReference reference)
+    {
+        var response = await client.Transactions.RetrieveTransaction(new RetrieveTransactionRequest
+        {
+            LocationId = reference.LocationId,
+            TransactionId = reference.TransactionId
+        }) ?? throw new NopException("No service response");
+
+        SquareResponse.ThrowIfErrors(response.Errors);
+
+        return response.Transaction ?? throw new NopException($"Transaction {reference.TransactionId} was not found");
+    }
+
     #endregion
 
     #region Methods
@@ -98,13 +115,28 @@ public class LegacyTransactionService
         ArgumentNullException.ThrowIfNull(reference);
 
         var client = await _squareClientFactory.CreateAsync(storeId);
-        var response = await client.Transactions.CaptureTransaction(new CaptureTransactionRequest
-        {
-            LocationId = reference.LocationId,
-            TransactionId = reference.TransactionId
-        }) ?? throw new NopException("No service response");
+        var transaction = await RetrieveTransactionAsync(client, reference);
 
-        SquareResponse.ThrowIfErrors(response.Errors);
+        //a legacy transaction's delayed-capture payments are completed through the Payments API
+        var captured = false;
+        foreach (var tender in transaction.Tenders ?? [])
+        {
+            var paymentId = tender.Id;
+            if (string.IsNullOrEmpty(paymentId))
+                continue;
+
+            var response = await client.Payments.CompletePayment(new CompletePaymentOperationRequest
+            {
+                PaymentId = paymentId,
+                Body = new CompletePaymentRequest()
+            }) ?? throw new NopException("No service response");
+
+            SquareResponse.ThrowIfErrors(response.Errors);
+            captured = true;
+        }
+
+        if (!captured)
+            throw new NopException($"Transaction {reference.TransactionId} has no payment to capture");
     }
 
     /// <summary>
@@ -118,13 +150,25 @@ public class LegacyTransactionService
         ArgumentNullException.ThrowIfNull(reference);
 
         var client = await _squareClientFactory.CreateAsync(storeId);
-        var response = await client.Transactions.VoidTransaction(new VoidTransactionRequest
-        {
-            LocationId = reference.LocationId,
-            TransactionId = reference.TransactionId
-        }) ?? throw new NopException("No service response");
+        var transaction = await RetrieveTransactionAsync(client, reference);
 
-        SquareResponse.ThrowIfErrors(response.Errors);
+        //a legacy transaction's delayed-capture payments are canceled through the Payments API
+        var canceled = false;
+        foreach (var tender in transaction.Tenders ?? [])
+        {
+            var paymentId = tender.Id;
+            if (string.IsNullOrEmpty(paymentId))
+                continue;
+
+            var response = await client.Payments.CancelPayment(new CancelPaymentRequest { PaymentId = paymentId })
+                ?? throw new NopException("No service response");
+
+            SquareResponse.ThrowIfErrors(response.Errors);
+            canceled = true;
+        }
+
+        if (!canceled)
+            throw new NopException($"Transaction {reference.TransactionId} has no payment to void");
     }
 
     /// <summary>
@@ -138,26 +182,47 @@ public class LegacyTransactionService
         ArgumentNullException.ThrowIfNull(reference);
 
         var client = await _squareClientFactory.CreateAsync(storeId);
-        var response = await client.Transactions.RetrieveTransaction(new RetrieveTransactionRequest
+        var transaction = await RetrieveTransactionAsync(client, reference);
+        var tenders = transaction.Tenders ?? [];
+
+        //a refund usually names the tender it refunded; one that does not still reduces what is
+        //left on the transaction, so it is taken from the tenders in order
+        var refundable = tenders.ToDictionary(tender => tender.Id, tender => tender.AmountMoney?.Amount ?? 0);
+        foreach (var refund in (transaction.Refunds ?? []).Where(IsActiveRefund))
         {
-            LocationId = reference.LocationId,
-            TransactionId = reference.TransactionId
-        }) ?? throw new NopException("No service response");
+            var amount = refund.AmountMoney.Amount ?? 0;
+            var namedTender = refund.TenderId == null
+                ? null
+                : tenders.FirstOrDefault(tender => refund.TenderId == tender.Id);
 
-        SquareResponse.ThrowIfErrors(response.Errors);
+            if (namedTender != null)
+            {
+                refundable[namedTender.Id] -= amount;
+                continue;
+            }
 
-        var transaction = response.Transaction ?? throw new NopException($"Transaction {reference.TransactionId} was not found");
-        var refunds = transaction.Refunds ?? [];
+            //an unknown tender id cannot be attributed; a missing one is shared by the tenders
+            if (refund.TenderId != null)
+                continue;
 
-        return (transaction.Tenders ?? [])
+            var remaining = amount;
+            foreach (var tender in tenders)
+            {
+                if (remaining <= 0)
+                    break;
+
+                var taken = Math.Min(remaining, Math.Max(0, refundable[tender.Id]));
+                refundable[tender.Id] -= taken;
+                remaining -= taken;
+            }
+        }
+
+        return tenders
             .Select(tender =>
             {
                 var paid = tender.AmountMoney?.Amount ?? 0;
-                var refunded = refunds
-                    .Where(refund => refund.TenderId == tender.Id && IsActiveRefund(refund))
-                    .Sum(refund => refund.AmountMoney.Amount ?? 0);
 
-                return new LegacyTenderBalance(tender.Id, tender.AmountMoney?.Currency?.Value, paid, paid - refunded);
+                return new LegacyTenderBalance(tender.Id, tender.AmountMoney?.Currency?.Value, paid, refundable[tender.Id]);
             })
             .ToList();
     }
