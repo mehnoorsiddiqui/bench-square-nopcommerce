@@ -81,7 +81,9 @@ public class SquareInventoryService
             Adjustment = new InventoryAdjustment
             {
                 CatalogObjectId = catalogObjectId,
-                LocationId = locationId,
+                //stock received comes from no location; stock sold leaves the location it was in stock at
+                FromLocationId = quantityDelta > 0 ? null : locationId,
+                ToLocationId = locationId,
                 FromState = quantityDelta > 0 ? InventoryState.None : InventoryState.InStock,
                 ToState = quantityDelta > 0 ? InventoryState.InStock : InventoryState.Sold,
                 Quantity = FormatQuantity(Math.Abs(quantityDelta)),
@@ -106,40 +108,37 @@ public class SquareInventoryService
         if (quantity <= 0)
             throw new ArgumentOutOfRangeException(nameof(quantity), "The quantity to move must be positive");
 
+        //the Inventory API no longer has a transfer: stock is moved by one adjustment that goes from the source
+        //location to the destination location and stays in stock, which completes the move in the same call
         var response = await ChangeInventoryAsync(new InventoryChange
         {
-            Type = InventoryChangeType.Transfer,
-            Transfer = new InventoryTransfer
+            Type = InventoryChangeType.Adjustment,
+            Adjustment = new InventoryAdjustment
             {
                 CatalogObjectId = catalogObjectId,
                 FromLocationId = fromLocationId,
                 ToLocationId = toLocationId,
-                State = InventoryState.InStock,
+                FromState = InventoryState.InStock,
+                ToState = InventoryState.InStock,
                 Quantity = FormatQuantity(quantity),
                 OccurredAt = FormatTime(occurredAtUtc)
             }
         }, storeId);
 
-        var transferId = response.Changes?.FirstOrDefault(change => change.Transfer != null)?.Transfer?.Id
-            ?? throw new NopException("Square did not report the transfer");
+        var adjustment = response.Changes?.FirstOrDefault(change => change.Adjustment != null)?.Adjustment;
+        var moveId = adjustment?.Id ?? throw new NopException("Square did not report the stock move");
 
-        //read the transfer back: it is complete once the stock is in stock at the destination
-        var client = await _squareClientFactory.CreateAsync(storeId);
-        var transferResponse = await client.Inventory.RetrieveInventoryTransfer(new RetrieveInventoryTransferRequest { TransferId = transferId })
-            ?? throw new NopException("No service response");
-
-        SquareResponse.ThrowIfErrors(transferResponse.Errors);
-
-        var state = transferResponse.Transfer?.State;
+        //the move is complete once the stock is in stock at the destination
+        var state = adjustment.ToState;
         bool completed;
         if (state == InventoryState.InStock)
             completed = true;
         else if (state == InventoryState.InTransit || state == InventoryState.InTransitTo)
             completed = false;
         else
-            throw new NopException($"Unexpected state of transfer {transferId}: {state?.Value}");
+            throw new NopException($"Unexpected state of stock move {moveId}: {state?.Value}");
 
-        return new StockMoveResult(transferId, completed);
+        return new StockMoveResult(moveId, completed);
     }
 
     /// <summary>
