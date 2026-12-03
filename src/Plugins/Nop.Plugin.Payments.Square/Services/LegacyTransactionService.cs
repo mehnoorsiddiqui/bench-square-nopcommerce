@@ -93,18 +93,14 @@ public class LegacyTransactionService
     /// <param name="reference">Legacy transaction reference</param>
     /// <param name="storeId">Store identifier</param>
     /// <returns>A task that represents the asynchronous operation</returns>
-    public async Task CaptureAsync(LegacyTransactionReference reference, int storeId)
+    public Task CaptureAsync(LegacyTransactionReference reference, int storeId)
     {
         ArgumentNullException.ThrowIfNull(reference);
 
-        var client = await _squareClientFactory.CreateAsync(storeId);
-        var response = await client.Transactions.CaptureTransaction(new CaptureTransactionRequest
-        {
-            LocationId = reference.LocationId,
-            TransactionId = reference.TransactionId
-        }) ?? throw new NopException("No service response");
-
-        SquareResponse.ThrowIfErrors(response.Errors);
+        //ApimaticBench.Square 5.0.1 no longer declares the legacy Transactions capture operation
+        return Task.FromException(new SquareServiceException(
+            $"The legacy transaction {reference.TransactionId} cannot be captured: the Square SDK no longer supports capturing legacy transactions.",
+            new NotSupportedException("Transactions.CaptureTransaction is not available in ApimaticBench.Square 5.0.1.")));
     }
 
     /// <summary>
@@ -113,18 +109,14 @@ public class LegacyTransactionService
     /// <param name="reference">Legacy transaction reference</param>
     /// <param name="storeId">Store identifier</param>
     /// <returns>A task that represents the asynchronous operation</returns>
-    public async Task VoidAsync(LegacyTransactionReference reference, int storeId)
+    public Task VoidAsync(LegacyTransactionReference reference, int storeId)
     {
         ArgumentNullException.ThrowIfNull(reference);
 
-        var client = await _squareClientFactory.CreateAsync(storeId);
-        var response = await client.Transactions.VoidTransaction(new VoidTransactionRequest
-        {
-            LocationId = reference.LocationId,
-            TransactionId = reference.TransactionId
-        }) ?? throw new NopException("No service response");
-
-        SquareResponse.ThrowIfErrors(response.Errors);
+        //ApimaticBench.Square 5.0.1 no longer declares the legacy Transactions void operation
+        return Task.FromException(new SquareServiceException(
+            $"The legacy transaction {reference.TransactionId} cannot be voided: the Square SDK no longer supports voiding legacy transactions.",
+            new NotSupportedException("Transactions.VoidTransaction is not available in ApimaticBench.Square 5.0.1.")));
     }
 
     /// <summary>
