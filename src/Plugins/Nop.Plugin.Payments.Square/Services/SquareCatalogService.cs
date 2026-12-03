@@ -1,6 +1,9 @@
+using System.Net;
 using System.Security.Cryptography;
 using System.Text;
 using Nop.Core;
+using Square.Core.ErrorResponse;
+using Square.Core.Exceptions;
 using Square.Models;
 using Square.Models.Enums;
 using Square.Requests.Catalog;
@@ -62,6 +65,30 @@ public class SquareCatalogService
 
     #endregion
 
+    #region Utilities
+
+    /// <summary>
+    /// Gets a catalog object as Square has it; null when Square does not know it
+    /// </summary>
+    private static async Task<CatalogObject> RetrieveObjectAsync(global::Square.SquareClient client, string objectId)
+    {
+        try
+        {
+            var response = await client.Catalog.RetrieveCatalogObject(new RetrieveCatalogObjectRequest { ObjectId = objectId })
+                ?? throw new NopException("No service response");
+
+            SquareResponse.ThrowIfErrors(response.Errors);
+
+            return response.Object;
+        }
+        catch (ApiException<RawError> exception) when (exception.Error.StatusCode == HttpStatusCode.NotFound)
+        {
+            return null;
+        }
+    }
+
+    #endregion
+
     #region Methods
 
     /// <summary>
@@ -95,38 +122,48 @@ public class SquareCatalogService
         var variationId = product.VariationId ?? $"#variation-{product.ProductId}";
 
         var client = await _squareClientFactory.CreateAsync(storeId);
+
+        //the upsert replaces the whole object: a field left out is cleared, an inlined variation left out is deleted;
+        //so an update starts from the object as Square has it and changes only the fields the plugin publishes
+        var existing = product.ItemId == null ? null : await RetrieveObjectAsync(client, product.ItemId);
+        var existingVariation = existing?.ItemData?.Variations?.FirstOrDefault(variation => variation.Id == variationId);
+
+        var variation = (existingVariation ?? new CatalogObject { Type = CatalogObjectType.ItemVariation, Id = variationId }) with
+        {
+            ItemVariationData = (existingVariation?.ItemVariationData ?? new CatalogItemVariation()) with
+            {
+                ItemId = itemId,
+                Name = product.VariationName,
+                Sku = product.Sku,
+                PricingType = CatalogPricingType.FixedPricing,
+                PriceMoney = new Money { Amount = product.PriceAmount, Currency = SquareLookups.GetCurrency(product.Currency) },
+                TrackInventory = true
+            }
+        };
+
+        //other variations of the item are kept as they are
+        var variations = (existing?.ItemData?.Variations ?? [])
+            .Select(other => other.Id == variationId ? variation : other)
+            .ToList();
+        if (existingVariation == null)
+            variations.Add(variation);
+
+        var item = (existing ?? new CatalogObject { Type = CatalogObjectType.Item, Id = itemId }) with
+        {
+            ItemData = (existing?.ItemData ?? new CatalogItem()) with
+            {
+                Name = product.Name,
+                ProductType = CatalogItemProductType.Regular,
+                Variations = variations
+            }
+        };
+
         var response = await client.Catalog.UpsertCatalogObject(new UpsertCatalogObjectOperationRequest
         {
             Body = new UpsertCatalogObjectRequest
             {
                 IdempotencyKey = BuildIdempotencyKey(product),
-                Object = new CatalogObject
-                {
-                    Type = CatalogObjectType.Item,
-                    Id = itemId,
-                    ItemData = new CatalogItem
-                    {
-                        Name = product.Name,
-                        ProductType = CatalogItemProductType.Regular,
-                        Variations =
-                        [
-                            new CatalogObject
-                            {
-                                Type = CatalogObjectType.ItemVariation,
-                                Id = variationId,
-                                ItemVariationData = new CatalogItemVariation
-                                {
-                                    ItemId = itemId,
-                                    Name = product.VariationName,
-                                    Sku = product.Sku,
-                                    PricingType = CatalogPricingType.FixedPricing,
-                                    PriceMoney = new Money { Amount = product.PriceAmount, Currency = SquareLookups.GetCurrency(product.Currency) },
-                                    TrackInventory = true
-                                }
-                            }
-                        ]
-                    }
-                }
+                Object = item
             }
         }) ?? throw new NopException("No service response");
 
