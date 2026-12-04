@@ -67,6 +67,46 @@ public class LegacyTransactionServiceTests
         Assert.That(reference, Is.EqualTo(new LegacyTransactionReference("L1", "T1")));
         Assert.That(LegacyTransactionReference.TryParse("pay_123", out _), Is.False);
     }
+
+    [Test]
+    public async Task Capture_CompletesTheTransactionPayment()
+    {
+        var square = new StubSquare()
+            .Respond("GET /v2/locations/L1/transactions/T1", new RetrieveTransactionResponse
+            {
+                Transaction = new Transaction
+                {
+                    Id = "T1",
+                    LocationId = "L1",
+                    Tenders = [new Tender { Id = "PAY1", Type = TenderType.Card }]
+                }
+            })
+            .Respond("POST /v2/payments/PAY1/complete", new CompletePaymentResponse());
+
+        await new LegacyTransactionService(square).CaptureAsync(new LegacyTransactionReference("L1", "T1"), 1);
+
+        Assert.That(square.RequestBodies.ContainsKey("POST /v2/payments/PAY1/complete"), Is.True);
+    }
+
+    [Test]
+    public async Task Void_CancelsTheTransactionPayment()
+    {
+        var square = new StubSquare()
+            .Respond("GET /v2/locations/L1/transactions/T1", new RetrieveTransactionResponse
+            {
+                Transaction = new Transaction
+                {
+                    Id = "T1",
+                    LocationId = "L1",
+                    Tenders = [new Tender { Id = "PAY1", Type = TenderType.Card }]
+                }
+            })
+            .Respond("POST /v2/payments/PAY1/cancel", new CancelPaymentResponse());
+
+        await new LegacyTransactionService(square).VoidAsync(new LegacyTransactionReference("L1", "T1"), 1);
+
+        Assert.That(square.Calls, Does.Contain("POST /v2/payments/PAY1/cancel"));
+    }
 }
 
 [TestFixture]
@@ -81,10 +121,31 @@ public class SquareInventoryServiceTests
 
         var change = square.RequestBody<BatchChangeInventoryRequest>("POST /v2/inventory/changes/batch-create").Changes!.Single();
         Assert.That(change.Type, Is.EqualTo(InventoryChangeType.Adjustment));
-        Assert.That(change.Adjustment!.LocationId, Is.EqualTo("L1"));
+        Assert.That(change.Adjustment!.FromLocationId, Is.EqualTo("L1"));
+        Assert.That(change.Adjustment.ToLocationId, Is.EqualTo("L1"));
         Assert.That(change.Adjustment.FromState, Is.EqualTo(InventoryState.None));
         Assert.That(change.Adjustment.ToState, Is.EqualTo(InventoryState.InStock));
         Assert.That(change.Adjustment.Quantity, Is.EqualTo("5"));
+    }
+
+    [Test]
+    public async Task MoveStock_SendsAnAdjustmentBetweenTheLocations()
+    {
+        var square = new StubSquare().Respond("POST /v2/inventory/changes/batch-create", new BatchChangeInventoryResponse
+        {
+            Changes = [new InventoryChange { Adjustment = new InventoryAdjustment { Id = "ADJ1" } }]
+        });
+
+        var result = await new SquareInventoryService(square).MoveStockAsync("VAR1", "L1", "L2", 3,
+            new DateTime(2026, 1, 1, 0, 0, 0, DateTimeKind.Utc), 1);
+
+        Assert.That(result, Is.EqualTo(new StockMoveResult("ADJ1", true)));
+        var change = square.RequestBody<BatchChangeInventoryRequest>("POST /v2/inventory/changes/batch-create").Changes!.Single();
+        Assert.That(change.Type, Is.EqualTo(InventoryChangeType.Adjustment));
+        Assert.That(change.Adjustment!.FromLocationId, Is.EqualTo("L1"));
+        Assert.That(change.Adjustment.ToLocationId, Is.EqualTo("L2"));
+        Assert.That(change.Adjustment.FromState, Is.EqualTo(InventoryState.InStock));
+        Assert.That(change.Adjustment.ToState, Is.EqualTo(InventoryState.InStock));
     }
 }
 
