@@ -1,6 +1,7 @@
 using System.Globalization;
 using Nop.Core;
 using Square.Models;
+using Square.Models.Enums;
 using Square.Requests.Inventory;
 
 namespace Nop.Plugin.Payments.Square.Services;
@@ -74,15 +75,17 @@ public class SquareInventoryService
         if (quantityDelta == 0)
             return;
 
+        var received = quantityDelta > 0;
         await ChangeInventoryAsync(new InventoryChange
         {
-            Type = "ADJUSTMENT",
+            Type = InventoryChangeType.Adjustment,
             Adjustment = new InventoryAdjustment
             {
                 CatalogObjectId = catalogObjectId,
-                LocationId = locationId,
-                FromState = quantityDelta > 0 ? "NONE" : "IN_STOCK",
-                ToState = quantityDelta > 0 ? "IN_STOCK" : "SOLD",
+                FromState = received ? InventoryState.None : InventoryState.InStock,
+                ToState = received ? InventoryState.InStock : InventoryState.Sold,
+                FromLocationId = locationId,
+                ToLocationId = locationId,
                 Quantity = FormatQuantity(Math.Abs(quantityDelta)),
                 OccurredAt = FormatTime(occurredAtUtc)
             }
@@ -107,43 +110,25 @@ public class SquareInventoryService
 
         var response = await ChangeInventoryAsync(new InventoryChange
         {
-            Type = "TRANSFER",
-            Transfer = new InventoryTransfer
+            Type = InventoryChangeType.Adjustment,
+            Adjustment = new InventoryAdjustment
             {
                 CatalogObjectId = catalogObjectId,
                 FromLocationId = fromLocationId,
                 ToLocationId = toLocationId,
-                State = "IN_STOCK",
+                FromState = InventoryState.InStock,
+                ToState = InventoryState.InStock,
                 Quantity = FormatQuantity(quantity),
                 OccurredAt = FormatTime(occurredAtUtc)
             }
         }, storeId);
 
-        var transferId = response.Changes?.FirstOrDefault(change => change.Transfer != null)?.Transfer?.Id
+        var transferId = response.Changes?.FirstOrDefault(change => change.Adjustment != null)?.Adjustment?.Id
             ?? throw new NopException("Square did not report the transfer");
 
-        //read the transfer back: it is complete once the stock is in stock at the destination
-        var client = await _squareClientFactory.CreateAsync(storeId);
-        var transferResponse = await client.Inventory.RetrieveInventoryTransfer(new RetrieveInventoryTransferRequest { TransferId = transferId })
-            ?? throw new NopException("No service response");
-
-        SquareResponse.ThrowIfErrors(transferResponse.Errors);
-
-        bool completed;
-        switch (transferResponse.Transfer?.State)
-        {
-            case "IN_STOCK":
-                completed = true;
-                break;
-            case "IN_TRANSIT":
-            case "IN_TRANSIT_TO":
-                completed = false;
-                break;
-            default:
-                throw new NopException($"Unexpected state of transfer {transferId}: {transferResponse.Transfer?.State}");
-        }
-
-        return new StockMoveResult(transferId, completed);
+        //5.0.1 no longer models inventory transfers or their transit state: a from/to-location
+        //adjustment moves the stock immediately, so the transfer is complete once Square accepts it
+        return new StockMoveResult(transferId, true);
     }
 
     /// <summary>
@@ -162,14 +147,14 @@ public class SquareInventoryService
             {
                 CatalogObjectIds = [catalogObjectId],
                 LocationIds = [locationId],
-                States = ["IN_STOCK"]
+                States = [InventoryState.InStock]
             }
         }) ?? throw new NopException("No service response");
 
         SquareResponse.ThrowIfErrors(response.Errors);
 
         return (response.Counts ?? [])
-            .Where(count => count.State == "IN_STOCK")
+            .Where(count => count.State == InventoryState.InStock)
             .Sum(count => decimal.Parse(count.Quantity ?? "0", CultureInfo.InvariantCulture));
     }
 
