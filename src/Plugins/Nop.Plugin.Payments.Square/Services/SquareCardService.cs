@@ -1,5 +1,6 @@
 using Nop.Core;
 using Square.Models;
+using Square.Models.Enums;
 using Square.Requests.Cards;
 using Square.Requests.Customers;
 
@@ -42,23 +43,23 @@ public class SquareCardService
     {
         var brand = card.CardBrand switch
         {
-            "VISA" => "Visa",
-            "MASTERCARD" => "Mastercard",
-            "AMERICAN_EXPRESS" => "American Express",
-            "DISCOVER" => "Discover",
-            "DISCOVER_DINERS" => "Diners Club",
-            "JCB" => "JCB",
-            "CHINA_UNIONPAY" => "UnionPay",
-            "SQUARE_GIFT_CARD" => "Square Gift Card",
-            "INTERAC" => "Interac",
-            "EFTPOS" => "EFTPOS",
+            var value when value == CardBrand.Visa => "Visa",
+            var value when value == CardBrand.Mastercard => "Mastercard",
+            var value when value == CardBrand.AmericanExpress => "American Express",
+            var value when value == CardBrand.Discover => "Discover",
+            var value when value == CardBrand.DiscoverDiners => "Diners Club",
+            var value when value == CardBrand.Jcb => "JCB",
+            var value when value == CardBrand.ChinaUnionpay => "UnionPay",
+            var value when value == CardBrand.SquareGiftCard => "Square Gift Card",
+            var value when value == CardBrand.Interac => "Interac",
+            var value when value == CardBrand.Eftpos => "EFTPOS",
             _ => "Card"
         };
 
         var cardType = card.CardType switch
         {
-            "CREDIT" => "Credit",
-            "DEBIT" => "Debit",
+            var value when value == CardType.Credit => "Credit",
+            var value when value == CardType.Debit => "Debit",
             _ => null
         };
 
@@ -81,12 +82,31 @@ public class SquareCardService
             return new List<SavedCardInfo>();
 
         var client = await _squareClientFactory.CreateAsync(storeId);
-        var response = await client.Customers.RetrieveCustomer(new RetrieveCustomerRequest { CustomerId = squareCustomerId })
-            ?? throw new NopException("No service response");
 
-        SquareResponse.ThrowIfErrors(response.Errors);
+        //the customer's cards are a paginated list; walk every page so no saved card is missed
+        const int maxPages = 100;
+        var cards = new List<Card>();
+        string cursor = null;
+        var pages = 0;
+        do
+        {
+            var response = await client.Cards.ListCards(new ListCardsRequest
+            {
+                CustomerId = squareCustomerId,
+                Cursor = cursor
+            }) ?? throw new NopException("No service response");
 
-        return (response.Customer?.Cards ?? [])
+            SquareResponse.ThrowIfErrors(response.Errors);
+
+            cards.AddRange(response.Cards ?? []);
+            cursor = response.Cursor;
+
+            if (++pages >= maxPages && !string.IsNullOrEmpty(cursor))
+                throw new NopException("The saved cards list is too long to load completely");
+        }
+        while (!string.IsNullOrEmpty(cursor));
+
+        return cards
             .Where(card => card.Enabled != false)
             .Select(ToSavedCard)
             .ToList();
