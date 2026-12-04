@@ -97,14 +97,9 @@ public class LegacyTransactionService
     {
         ArgumentNullException.ThrowIfNull(reference);
 
-        var client = await _squareClientFactory.CreateAsync(storeId);
-        var response = await client.Transactions.CaptureTransaction(new CaptureTransactionRequest
-        {
-            LocationId = reference.LocationId,
-            TransactionId = reference.TransactionId
-        }) ?? throw new NopException("No service response");
-
-        SquareResponse.ThrowIfErrors(response.Errors);
+        //ApimaticBench.Square 5.0.1 no longer exposes the legacy Transactions capture operation
+        await Task.CompletedTask;
+        throw new NopException("The Square SDK no longer supports capturing transactions created with the legacy Transactions API");
     }
 
     /// <summary>
@@ -117,14 +112,9 @@ public class LegacyTransactionService
     {
         ArgumentNullException.ThrowIfNull(reference);
 
-        var client = await _squareClientFactory.CreateAsync(storeId);
-        var response = await client.Transactions.VoidTransaction(new VoidTransactionRequest
-        {
-            LocationId = reference.LocationId,
-            TransactionId = reference.TransactionId
-        }) ?? throw new NopException("No service response");
-
-        SquareResponse.ThrowIfErrors(response.Errors);
+        //ApimaticBench.Square 5.0.1 no longer exposes the legacy Transactions void operation
+        await Task.CompletedTask;
+        throw new NopException("The Square SDK no longer supports voiding transactions created with the legacy Transactions API");
     }
 
     /// <summary>
