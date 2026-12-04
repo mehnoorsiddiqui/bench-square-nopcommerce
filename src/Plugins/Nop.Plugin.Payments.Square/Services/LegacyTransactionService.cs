@@ -1,6 +1,9 @@
 using System.Diagnostics.CodeAnalysis;
 using Nop.Core;
+using Nop.Plugin.Payments.Square.Extensions;
 using Square.Models;
+using Square.Models.Enums;
+using Square.Requests.Payments;
 using Square.Requests.Refunds;
 using Square.Requests.Transactions;
 
@@ -79,7 +82,29 @@ public class LegacyTransactionService
     /// </summary>
     private static bool IsActiveRefund(Refund refund)
     {
-        return refund.Status is "PENDING" or "APPROVED";
+        return refund.Status == RefundStatus.Pending || refund.Status == RefundStatus.Approved;
+    }
+
+    /// <summary>
+    /// Gets the Payments API identifier of the transaction's payment
+    /// </summary>
+    private async Task<string> GetPaymentIdAsync(LegacyTransactionReference reference, int storeId)
+    {
+        var client = await _squareClientFactory.CreateAsync(storeId);
+        var response = await client.Transactions.RetrieveTransaction(new RetrieveTransactionRequest
+        {
+            LocationId = reference.LocationId,
+            TransactionId = reference.TransactionId
+        }) ?? throw new NopException("No service response");
+
+        SquareResponse.ThrowIfErrors(response.Errors);
+
+        var transaction = response.Transaction ?? throw new NopException($"Transaction {reference.TransactionId} was not found");
+        var tender = transaction.Tenders?.FirstOrDefault() ?? throw new NopException($"Transaction {reference.TransactionId} has no tender");
+
+        //a legacy tender's identifier is the identifier of its payment in the Payments API
+        return tender.PaymentId ?? tender.Id
+            ?? throw new NopException($"Transaction {reference.TransactionId} has no payment");
     }
 
     #endregion
@@ -96,11 +121,12 @@ public class LegacyTransactionService
     {
         ArgumentNullException.ThrowIfNull(reference);
 
+        var paymentId = await GetPaymentIdAsync(reference, storeId);
         var client = await _squareClientFactory.CreateAsync(storeId);
-        var response = await client.Transactions.CaptureTransaction(new CaptureTransactionRequest
+        var response = await client.Payments.CompletePayment(new CompletePaymentOperationRequest
         {
-            LocationId = reference.LocationId,
-            TransactionId = reference.TransactionId
+            PaymentId = paymentId,
+            Body = new CompletePaymentRequest()
         }) ?? throw new NopException("No service response");
 
         SquareResponse.ThrowIfErrors(response.Errors);
@@ -116,12 +142,10 @@ public class LegacyTransactionService
     {
         ArgumentNullException.ThrowIfNull(reference);
 
+        var paymentId = await GetPaymentIdAsync(reference, storeId);
         var client = await _squareClientFactory.CreateAsync(storeId);
-        var response = await client.Transactions.VoidTransaction(new VoidTransactionRequest
-        {
-            LocationId = reference.LocationId,
-            TransactionId = reference.TransactionId
-        }) ?? throw new NopException("No service response");
+        var response = await client.Payments.CancelPayment(new CancelPaymentRequest { PaymentId = paymentId })
+            ?? throw new NopException("No service response");
 
         SquareResponse.ThrowIfErrors(response.Errors);
     }
@@ -153,10 +177,11 @@ public class LegacyTransactionService
             {
                 var paid = tender.AmountMoney?.Amount ?? 0;
                 var refunded = refunds
-                    .Where(refund => refund.TenderId == tender.Id && IsActiveRefund(refund))
+                    .Where(refund => refund.TenderId == null || refund.TenderId == tender.Id)
+                    .Where(IsActiveRefund)
                     .Sum(refund => refund.AmountMoney.Amount ?? 0);
 
-                return new LegacyTenderBalance(tender.Id, tender.AmountMoney?.Currency, paid, paid - refunded);
+                return new LegacyTenderBalance(tender.Id, tender.AmountMoney?.Currency?.Value, paid, paid - refunded);
             })
             .ToList();
     }
@@ -188,7 +213,7 @@ public class LegacyTransactionService
             {
                 IdempotencyKey = Guid.NewGuid().ToString(),
                 PaymentId = tender.TenderId,
-                AmountMoney = new Money { Amount = amount, Currency = currency ?? tender.Currency },
+                AmountMoney = new Money { Amount = amount, Currency = (currency ?? tender.Currency).ToCurrency() },
                 Reason = $"nopCommerce refund of legacy transaction {reference.TransactionId}"
             }
         }) ?? throw new NopException("No service response");
