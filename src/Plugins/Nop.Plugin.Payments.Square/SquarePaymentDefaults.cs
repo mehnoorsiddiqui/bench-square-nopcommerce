@@ -33,6 +33,18 @@ public class SquarePaymentDefaults
     public static string IntegrationId => "sqi_4efb0346e2ef4b1375319dcd6e9977c0";
 
     /// <summary>
+    /// Resolves an ISO 4217 currency code to the Square currency value
+    /// </summary>
+    /// <param name="currencyCode">Currency code</param>
+    /// <returns>Square currency</returns>
+    public static global::Square.Models.Enums.Currency ToCurrency(string currencyCode)
+    {
+        return global::Square.Models.Enums.Currency.TryGetKnownValue(currencyCode, out var currency)
+            ? currency
+            : throw new NopException($"The {currencyCode} currency is not supported by the Square");
+    }
+
+    /// <summary>
     /// One page checkout route name
     /// </summary>
     public static string OnePageCheckoutRouteName => "CheckoutOnePage";
