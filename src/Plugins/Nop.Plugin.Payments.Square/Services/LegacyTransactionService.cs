@@ -93,18 +93,12 @@ public class LegacyTransactionService
     /// <param name="reference">Legacy transaction reference</param>
     /// <param name="storeId">Store identifier</param>
     /// <returns>A task that represents the asynchronous operation</returns>
-    public async Task CaptureAsync(LegacyTransactionReference reference, int storeId)
+    public Task CaptureAsync(LegacyTransactionReference reference, int storeId)
     {
         ArgumentNullException.ThrowIfNull(reference);
 
-        var client = await _squareClientFactory.CreateAsync(storeId);
-        var response = await client.Transactions.CaptureTransaction(new CaptureTransactionRequest
-        {
-            LocationId = reference.LocationId,
-            TransactionId = reference.TransactionId
-        }) ?? throw new NopException("No service response");
-
-        SquareResponse.ThrowIfErrors(response.Errors);
+        //the Transactions capture endpoint is not part of SDK 5.0.1, so a legacy delayed-capture transaction cannot be captured
+        throw new NopException($"Legacy transaction {reference.TransactionId} cannot be captured: the Square Transactions capture endpoint is not available in this SDK version");
     }
 
     /// <summary>
@@ -113,18 +107,12 @@ public class LegacyTransactionService
     /// <param name="reference">Legacy transaction reference</param>
     /// <param name="storeId">Store identifier</param>
     /// <returns>A task that represents the asynchronous operation</returns>
-    public async Task VoidAsync(LegacyTransactionReference reference, int storeId)
+    public Task VoidAsync(LegacyTransactionReference reference, int storeId)
     {
         ArgumentNullException.ThrowIfNull(reference);
 
-        var client = await _squareClientFactory.CreateAsync(storeId);
-        var response = await client.Transactions.VoidTransaction(new VoidTransactionRequest
-        {
-            LocationId = reference.LocationId,
-            TransactionId = reference.TransactionId
-        }) ?? throw new NopException("No service response");
-
-        SquareResponse.ThrowIfErrors(response.Errors);
+        //the Transactions void endpoint is not part of SDK 5.0.1, so a legacy delayed-capture transaction cannot be voided
+        throw new NopException($"Legacy transaction {reference.TransactionId} cannot be voided: the Square Transactions void endpoint is not available in this SDK version");
     }
 
     /// <summary>
