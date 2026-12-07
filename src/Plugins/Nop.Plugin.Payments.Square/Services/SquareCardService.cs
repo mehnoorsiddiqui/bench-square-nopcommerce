@@ -1,7 +1,6 @@
 using Nop.Core;
 using Square.Models;
 using Square.Requests.Cards;
-using Square.Requests.Customers;
 
 namespace Nop.Plugin.Payments.Square.Services;
 
@@ -27,6 +26,15 @@ public class SquareCardService
 
     #endregion
 
+    #region Constants
+
+    /// <summary>
+    /// Most pages of saved cards read for one customer (Square returns at most 25 cards a page)
+    /// </summary>
+    private const int MAX_CARD_PAGES = 20;
+
+    #endregion
+
     #region Ctor
 
     public SquareCardService(ISquareClientFactory squareClientFactory)
@@ -40,27 +48,33 @@ public class SquareCardService
 
     private static SavedCardInfo ToSavedCard(Card card)
     {
-        var brand = card.CardBrand switch
-        {
-            "VISA" => "Visa",
-            "MASTERCARD" => "Mastercard",
-            "AMERICAN_EXPRESS" => "American Express",
-            "DISCOVER" => "Discover",
-            "DISCOVER_DINERS" => "Diners Club",
-            "JCB" => "JCB",
-            "CHINA_UNIONPAY" => "UnionPay",
-            "SQUARE_GIFT_CARD" => "Square Gift Card",
-            "INTERAC" => "Interac",
-            "EFTPOS" => "EFTPOS",
-            _ => "Card"
-        };
+        const string otherBrand = "Card";
+        var brand = card.CardBrand?.Match(
+            onOtherBrand: () => otherBrand,
+            onVisa: () => "Visa",
+            onMastercard: () => "Mastercard",
+            onAmericanExpress: () => "American Express",
+            onDiscover: () => "Discover",
+            onDiscoverDiners: () => "Diners Club",
+            onJcb: () => "JCB",
+            onChinaUnionpay: () => "UnionPay",
+            onSquareGiftCard: () => "Square Gift Card",
+            onSquareCapitalCard: () => otherBrand,
+            onInterac: () => "Interac",
+            onEftpos: () => "EFTPOS",
+            onFelica: () => otherBrand,
+            onEbt: () => otherBrand,
+            onQuicpay: () => otherBrand,
+            onId: () => otherBrand,
+            onTransportationIc: () => otherBrand,
+            onCarnet: () => otherBrand,
+            otherwise: _ => otherBrand) ?? otherBrand;
 
-        var cardType = card.CardType switch
-        {
-            "CREDIT" => "Credit",
-            "DEBIT" => "Debit",
-            _ => null
-        };
+        var cardType = card.CardType?.Match<string>(
+            onUnknownCardType: () => null,
+            onCredit: () => "Credit",
+            onDebit: () => "Debit",
+            otherwise: _ => null);
 
         return new SavedCardInfo(card.Id, brand, cardType, card.Last4, card.ExpMonth, card.ExpYear);
     }
@@ -80,13 +94,33 @@ public class SquareCardService
         if (string.IsNullOrEmpty(squareCustomerId))
             return new List<SavedCardInfo>();
 
+        //cards on file are listed by customer; the list is paged by cursor
         var client = await _squareClientFactory.CreateAsync(storeId);
-        var response = await client.Customers.RetrieveCustomer(new RetrieveCustomerRequest { CustomerId = squareCustomerId })
-            ?? throw new NopException("No service response");
+        var cards = new List<Card>();
+        string cursor = null;
+        for (var page = 0; ; page++)
+        {
+            if (page >= MAX_CARD_PAGES)
+                throw new NopException($"The saved cards of customer {squareCustomerId} could not all be read: more than {MAX_CARD_PAGES} pages");
 
-        SquareResponse.ThrowIfErrors(response.Errors);
+            var response = await client.Cards.ListCards(new ListCardsRequest { CustomerId = squareCustomerId, Cursor = cursor })
+                ?? throw new NopException("No service response");
 
-        return (response.Customer?.Cards ?? [])
+            SquareResponse.ThrowIfErrors(response.Errors);
+
+            cards.AddRange(response.Cards ?? []);
+
+            //an empty cursor marks the last page
+            if (string.IsNullOrEmpty(response.Cursor))
+                break;
+
+            if (response.Cursor == cursor)
+                throw new NopException($"The saved cards of customer {squareCustomerId} could not all be read: the page cursor did not advance");
+
+            cursor = response.Cursor;
+        }
+
+        return cards
             .Where(card => card.Enabled != false)
             .Select(ToSavedCard)
             .ToList();
