@@ -1,7 +1,7 @@
 using Nop.Core;
 using Square.Models;
+using Square.Models.Enums;
 using Square.Requests.Cards;
-using Square.Requests.Customers;
 
 namespace Nop.Plugin.Payments.Square.Services;
 
@@ -38,29 +38,51 @@ public class SquareCardService
 
     #region Utilities
 
+    /// <summary>
+    /// Upper bound on ListCards pages read for one customer (25 cards per page)
+    /// </summary>
+    private const int MaxCardPages = 40;
+
+    private static string GetBrandName(CardBrand brand)
+    {
+        if (brand == CardBrand.Visa)
+            return "Visa";
+        if (brand == CardBrand.Mastercard)
+            return "Mastercard";
+        if (brand == CardBrand.AmericanExpress)
+            return "American Express";
+        if (brand == CardBrand.Discover)
+            return "Discover";
+        if (brand == CardBrand.DiscoverDiners)
+            return "Diners Club";
+        if (brand == CardBrand.Jcb)
+            return "JCB";
+        if (brand == CardBrand.ChinaUnionpay)
+            return "UnionPay";
+        if (brand == CardBrand.SquareGiftCard)
+            return "Square Gift Card";
+        if (brand == CardBrand.Interac)
+            return "Interac";
+        if (brand == CardBrand.Eftpos)
+            return "EFTPOS";
+
+        return "Card";
+    }
+
+    private static string GetCardTypeName(CardType cardType)
+    {
+        if (cardType == CardType.Credit)
+            return "Credit";
+        if (cardType == CardType.Debit)
+            return "Debit";
+
+        return null;
+    }
+
     private static SavedCardInfo ToSavedCard(Card card)
     {
-        var brand = card.CardBrand switch
-        {
-            "VISA" => "Visa",
-            "MASTERCARD" => "Mastercard",
-            "AMERICAN_EXPRESS" => "American Express",
-            "DISCOVER" => "Discover",
-            "DISCOVER_DINERS" => "Diners Club",
-            "JCB" => "JCB",
-            "CHINA_UNIONPAY" => "UnionPay",
-            "SQUARE_GIFT_CARD" => "Square Gift Card",
-            "INTERAC" => "Interac",
-            "EFTPOS" => "EFTPOS",
-            _ => "Card"
-        };
-
-        var cardType = card.CardType switch
-        {
-            "CREDIT" => "Credit",
-            "DEBIT" => "Debit",
-            _ => null
-        };
+        var brand = card.CardBrand is { } cardBrand ? GetBrandName(cardBrand) : "Card";
+        var cardType = card.CardType is { } type ? GetCardTypeName(type) : null;
 
         return new SavedCardInfo(card.Id, brand, cardType, card.Last4, card.ExpMonth, card.ExpYear);
     }
@@ -80,13 +102,32 @@ public class SquareCardService
         if (string.IsNullOrEmpty(squareCustomerId))
             return new List<SavedCardInfo>();
 
+        //cards on file are listed by the Cards API (Customer.Cards is gone); it returns at most 25 cards per page
         var client = await _squareClientFactory.CreateAsync(storeId);
-        var response = await client.Customers.RetrieveCustomer(new RetrieveCustomerRequest { CustomerId = squareCustomerId })
-            ?? throw new NopException("No service response");
+        var cards = new List<Card>();
+        string cursor = null;
+        var pages = 0;
+        do
+        {
+            if (++pages > MaxCardPages)
+                throw new NopException($"Square returned more than {MaxCardPages} pages of cards for customer {squareCustomerId}");
 
-        SquareResponse.ThrowIfErrors(response.Errors);
+            var response = await client.Cards.ListCards(new ListCardsRequest { CustomerId = squareCustomerId, Cursor = cursor })
+                ?? throw new NopException("No service response");
 
-        return (response.Customer?.Cards ?? [])
+            SquareResponse.ThrowIfErrors(response.Errors);
+
+            cards.AddRange(response.Cards ?? []);
+
+            //a cursor that does not advance would repeat the same page forever
+            if (!string.IsNullOrEmpty(response.Cursor) && response.Cursor == cursor)
+                throw new NopException($"Square repeated the card list cursor for customer {squareCustomerId}");
+
+            cursor = response.Cursor;
+        }
+        while (!string.IsNullOrEmpty(cursor));
+
+        return cards
             .Where(card => card.Enabled != false)
             .Select(ToSavedCard)
             .ToList();

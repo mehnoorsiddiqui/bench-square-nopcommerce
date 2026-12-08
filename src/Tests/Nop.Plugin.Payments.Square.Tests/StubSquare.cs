@@ -13,16 +13,24 @@ namespace Nop.Plugin.Payments.Square.Tests;
 /// </summary>
 public class StubSquare : HttpMessageHandler, ISquareClientFactory
 {
-    private readonly Dictionary<string, (HttpStatusCode Status, object Body)> _responses = new();
+    private readonly Dictionary<string, Queue<(HttpStatusCode Status, object Body)>> _responses = new();
 
     public Dictionary<string, string> RequestBodies { get; } = new();
 
     /// <summary>
-    /// Sets the response of a call, e.g. Respond("GET /v2/customers/C1", new RetrieveCustomerResponse { ... })
+    /// Every request made, as "METHOD path?query"
+    /// </summary>
+    public List<string> Requests { get; } = new();
+
+    /// <summary>
+    /// Sets the response of a call, e.g. Respond("GET /v2/customers/C1", new RetrieveCustomerResponse { ... });
+    /// responding to the same call again queues the next response (the last one is repeated)
     /// </summary>
     public StubSquare Respond(string call, object body, HttpStatusCode status = HttpStatusCode.OK)
     {
-        _responses[call] = (status, body);
+        if (!_responses.TryGetValue(call, out var queue))
+            _responses[call] = queue = new Queue<(HttpStatusCode Status, object Body)>();
+        queue.Enqueue((status, body));
         return this;
     }
 
@@ -38,11 +46,14 @@ public class StubSquare : HttpMessageHandler, ISquareClientFactory
     protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
     {
         var call = $"{request.Method} {request.RequestUri!.AbsolutePath}";
+        Requests.Add($"{request.Method} {request.RequestUri.PathAndQuery}");
         if (request.Content != null)
             RequestBodies[call] = await request.Content.ReadAsStringAsync(cancellationToken);
 
-        if (!_responses.TryGetValue(call, out var response))
+        if (!_responses.TryGetValue(call, out var queue))
             return new HttpResponseMessage(HttpStatusCode.NotFound) { Content = new StringContent("{}", Encoding.UTF8, "application/json") };
+
+        var response = queue.Count > 1 ? queue.Dequeue() : queue.Peek();
 
         return new HttpResponseMessage(response.Status)
         {
