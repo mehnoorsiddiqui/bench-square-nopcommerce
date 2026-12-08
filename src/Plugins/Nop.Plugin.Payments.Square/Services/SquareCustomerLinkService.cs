@@ -4,6 +4,7 @@ using Nop.Core;
 using Square.Core.ErrorResponse;
 using Square.Core.Exceptions;
 using Square.Models;
+using Square.Models.Enums;
 using Square.Requests.CustomerCustomAttributes;
 
 namespace Nop.Plugin.Payments.Square.Services;
@@ -49,7 +50,7 @@ public class SquareCustomerLinkService
         try
         {
             var response = await client.CustomerCustomAttributes.RetrieveCustomerCustomAttributeDefinition(
-                new RetrieveCustomerCustomAttributeDefinitionOperationRequest { Key = AttributeKey });
+                new RetrieveCustomerCustomAttributeDefinitionRequest { Key = AttributeKey });
             SquareResponse.ThrowIfErrors(response?.Errors);
         }
         catch (ApiException<RawError> exception) when (IsNotFound(exception))
@@ -68,7 +69,7 @@ public class SquareCustomerLinkService
                         {
                             ["$ref"] = "https://developer-production-s.squarecdn.com/schemas/v1/common.json#squareup.common.String"
                         },
-                        Visibility = "VISIBILITY_HIDDEN"
+                        Visibility = CustomAttributeDefinitionVisibility.VisibilityHidden
                     }
                 }
             }) ?? throw new NopException("No service response");
@@ -123,7 +124,7 @@ public class SquareCustomerLinkService
         var client = await _squareClientFactory.CreateAsync(storeId);
         try
         {
-            var response = await client.CustomerCustomAttributes.RetrieveCustomerCustomAttribute(new RetrieveCustomerCustomAttributeOperationRequest
+            var response = await client.CustomerCustomAttributes.RetrieveCustomerCustomAttribute(new RetrieveCustomerCustomAttributeRequest
             {
                 CustomerId = squareCustomerId,
                 Key = AttributeKey
@@ -148,3 +149,4 @@ public class SquareCustomerLinkService
 
     #endregion
 }
+
