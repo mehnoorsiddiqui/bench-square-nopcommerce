@@ -1,5 +1,8 @@
+using System.Security.Cryptography;
+using System.Text;
 using Nop.Core;
 using Square.Models;
+using Square.Models.Enums;
 using Square.Requests.Catalog;
 
 namespace Nop.Plugin.Payments.Square.Services;
@@ -50,7 +53,23 @@ public class SquareCatalogService
 
     #endregion
 
+    #region Utilities
+
+    private static Currency ToSquareCurrency(string currencyCode)
+    {
+        return Currency.TryGetKnownValue(currencyCode?.ToUpperInvariant(), out var currency)
+            ? currency
+            : throw new NopException($"The {currencyCode} currency is not supported by the Square");
+    }
+
+    #endregion
+
     #region Methods
+
+    /// <summary>
+    /// The longest idempotency key Square accepts for a catalog upsert
+    /// </summary>
+    public const int MaxIdempotencyKeyLength = 128;
 
     /// <summary>
     /// Builds the idempotency key of a product update: retrying the same update reuses the key,
@@ -60,7 +79,14 @@ public class SquareCatalogService
     /// <returns>Idempotency key</returns>
     public static string BuildIdempotencyKey(CatalogProductInfo product)
     {
-        return $"nop:{product.StoreName}:{product.ProductId}:{product.Sku}:{product.VariationName}:{product.UpdatedOnUtc:yyyyMMddHHmmssfff}";
+        var key = $"nop:{product.StoreName}:{product.ProductId}:{product.Sku}:{product.VariationName}:{product.UpdatedOnUtc:yyyyMMddHHmmssfff}";
+        if (key.Length <= MaxIdempotencyKeyLength)
+            return key;
+
+        //a long store name, SKU or variation name would exceed Square's limit: use a digest of the same key,
+        //which stays the same for a retry of the update and changes with every later update
+        var digest = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(key)));
+        return $"nop:{product.ProductId}:{digest}";
     }
 
     /// <summary>
@@ -85,28 +111,25 @@ public class SquareCatalogService
                 IdempotencyKey = BuildIdempotencyKey(product),
                 Object = new CatalogObject
                 {
-                    Type = "ITEM",
+                    Type = CatalogObjectType.Item,
                     Id = itemId,
                     ItemData = new CatalogItem
                     {
                         Name = product.Name,
-                        ProductType = "REGULAR",
-                        AvailableOnline = product.Published,
-                        AvailableForPickup = product.Published && !product.IsDownload,
-                        AvailableElectronically = product.IsDownload,
+                        ProductType = CatalogItemProductType.Regular,
                         Variations =
                         [
                             new CatalogObject
                             {
-                                Type = "ITEM_VARIATION",
+                                Type = CatalogObjectType.ItemVariation,
                                 Id = variationId,
                                 ItemVariationData = new CatalogItemVariation
                                 {
                                     ItemId = itemId,
                                     Name = product.VariationName,
                                     Sku = product.Sku,
-                                    PricingType = "FIXED_PRICING",
-                                    PriceMoney = new Money { Amount = product.PriceAmount, Currency = product.Currency },
+                                    PricingType = CatalogPricingType.FixedPricing,
+                                    PriceMoney = new Money { Amount = product.PriceAmount, Currency = ToSquareCurrency(product.Currency) },
                                     TrackInventory = true
                                 }
                             }
