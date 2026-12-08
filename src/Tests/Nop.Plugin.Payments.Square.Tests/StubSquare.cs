@@ -18,6 +18,11 @@ public class StubSquare : HttpMessageHandler, ISquareClientFactory
     public Dictionary<string, string> RequestBodies { get; } = new();
 
     /// <summary>
+    /// The query string of every call made, by call (e.g. "GET /v2/cards" => "?customer_id=C1")
+    /// </summary>
+    public Dictionary<string, string> RequestQueries { get; } = new();
+
+    /// <summary>
     /// Sets the response of a call, e.g. Respond("GET /v2/customers/C1", new RetrieveCustomerResponse { ... })
     /// </summary>
     public StubSquare Respond(string call, object body, HttpStatusCode status = HttpStatusCode.OK)
@@ -38,6 +43,7 @@ public class StubSquare : HttpMessageHandler, ISquareClientFactory
     protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
     {
         var call = $"{request.Method} {request.RequestUri!.AbsolutePath}";
+        RequestQueries[call] = request.RequestUri.Query;
         if (request.Content != null)
             RequestBodies[call] = await request.Content.ReadAsStringAsync(cancellationToken);
 
