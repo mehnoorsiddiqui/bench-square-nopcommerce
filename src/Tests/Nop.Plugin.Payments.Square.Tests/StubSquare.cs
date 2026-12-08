@@ -26,6 +26,15 @@ public class StubSquare : HttpMessageHandler, ISquareClientFactory
         return this;
     }
 
+    /// <summary>
+    /// Sets the response of a call whose query contains the given text; it wins over the plain response of the call
+    /// </summary>
+    public StubSquare RespondWhen(string call, string queryContains, object body, HttpStatusCode status = HttpStatusCode.OK)
+    {
+        _responses[$"{call}?{queryContains}"] = (status, body);
+        return this;
+    }
+
     public T RequestBody<T>(string call) => JsonSerializer.Deserialize<T>(RequestBodies[call]);
 
     public Task<SquareClient> CreateAsync(int storeId) => Task.FromResult(new SquareClient(new HttpClient(this, false), new SquareClientOptions
@@ -41,7 +50,8 @@ public class StubSquare : HttpMessageHandler, ISquareClientFactory
         if (request.Content != null)
             RequestBodies[call] = await request.Content.ReadAsStringAsync(cancellationToken);
 
-        if (!_responses.TryGetValue(call, out var response))
+        var conditional = _responses.Keys.FirstOrDefault(key => key.StartsWith(call + "?") && request.RequestUri.Query.Contains(key[(call.Length + 1)..]));
+        if (!_responses.TryGetValue(conditional ?? call, out var response))
             return new HttpResponseMessage(HttpStatusCode.NotFound) { Content = new StringContent("{}", Encoding.UTF8, "application/json") };
 
         return new HttpResponseMessage(response.Status)
