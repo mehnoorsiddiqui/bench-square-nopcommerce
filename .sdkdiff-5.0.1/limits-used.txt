@@ -1,0 +1,290 @@
+diff --git a/src/Square/Models/CatalogItem.cs b/src/Square/Models/CatalogItem.cs
+index 184aa17..f2db3a8 100644
+--- a/src/Square/Models/CatalogItem.cs
++++ b/src/Square/Models/CatalogItem.cs
+@@ -3,4 +3,5 @@ using System.ComponentModel.DataAnnotations;
+ using System.Text.Json.Serialization;
+ using Square.Core.Models;
++using Square.Models.Enums;
+ 
+ namespace Square.Models;
+@@ -50,25 +51,4 @@ public record CatalogItem
+     public string? LabelColor { get; init; }
+ 
+-    /// <summary>
+-    /// If <c>true</c>, the item can be added to shipping orders from the merchant's online store.
+-    /// </summary>
+-    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+-    [JsonPropertyName("available_online")]
+-    public bool? AvailableOnline { get; init; }
+-
+-    /// <summary>
+-    /// If <c>true</c>, the item can be added to pickup orders from the merchant's online store.
+-    /// </summary>
+-    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+-    [JsonPropertyName("available_for_pickup")]
+-    public bool? AvailableForPickup { get; init; }
+-
+-    /// <summary>
+-    /// If <c>true</c>, the item can be added to electronically fulfilled orders from the merchant's online store.
+-    /// </summary>
+-    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+-    [JsonPropertyName("available_electronically")]
+-    public bool? AvailableElectronically { get; init; }
+-
+     /// <summary>
+     /// The ID of the item's category, if any. Deprecated since 2023-12-13. Use <c>CatalogItem.categories</c>, instead.
+@@ -114,5 +90,5 @@ public record CatalogItem
+     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+     [JsonPropertyName("product_type")]
+-    public string? ProductType { get; init; }
++    public CatalogItemProductType? ProductType { get; init; }
+ 
+     /// <summary>
+@@ -248,4 +226,50 @@ public record CatalogItem
+     public CatalogObjectCategory? ReportingCategory { get; init; }
+ 
++    /// <summary>
++    /// Indicates whether the item is taxable (<c>true</c>) or non-taxable (<c>false</c>). Default is <c>true</c>.
++    /// </summary>
++    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
++    [JsonPropertyName("is_taxable")]
++    public bool? IsTaxable { get; init; }
++
++    /// <summary>
++    /// Deprecated. A URI pointing to a published e-commerce product page for the Item.
++    /// </summary>
++    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
++    [JsonPropertyName("ecom_uri")]
++    public string? EcomUri { get; init; }
++
++    /// <summary>
++    /// Deprecated. A comma-separated list of encoded URIs pointing to a set of published e-commerce images for the Item.
++    /// </summary>
++    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
++    [JsonPropertyName("ecom_image_uris")]
++    public IReadOnlyList<string>? EcomImageUris { get; init; }
++
++    /// <summary>
++    /// Indicates whether this item is alcoholic (<c>true</c>) or not (<c>false</c>).
++    /// </summary>
++    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
++    [JsonPropertyName("is_alcoholic")]
++    public bool? IsAlcoholic { get; init; }
++
++    /// <summary>
++    /// The override to a product name to display to users
++    /// </summary>
++    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
++    [JsonPropertyName("buyer_facing_name")]
++    [MaxLength(512)]
++    public string? BuyerFacingName { get; init; }
++
++    /// <summary>
++    /// (Optional) Name that the restaurant wants to display to their kitchen workers
++    /// instead of the customer-facing name.
++    /// e.g., customer name might be "Big John's Mega Burger" and the
++    /// kitchen name is "12oz beef burger"
++    /// </summary>
++    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
++    [JsonPropertyName("kitchen_name")]
++    public string? KitchenName { get; init; }
++
+     [JsonExtensionData]
+     public AdditionalProperties AdditionalProperties { get; init; } = [];
+diff --git a/src/Square/Models/InventoryAdjustment.cs b/src/Square/Models/InventoryAdjustment.cs
+index f46e689..9c18f97 100644
+--- a/src/Square/Models/InventoryAdjustment.cs
++++ b/src/Square/Models/InventoryAdjustment.cs
+@@ -2,4 +2,5 @@ using System.ComponentModel.DataAnnotations;
+ using System.Text.Json.Serialization;
+ using Square.Core.Models;
++using Square.Models.Enums;
+ 
+ namespace Square.Models;
+@@ -36,5 +36,5 @@ public record InventoryAdjustment
+     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+     [JsonPropertyName("from_state")]
+-    public string? FromState { get; init; }
++    public InventoryState? FromState { get; init; }
+ 
+     /// <summary>
+@@ -44,14 +43,5 @@ public record InventoryAdjustment
+     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+     [JsonPropertyName("to_state")]
+-    public string? ToState { get; init; }
+-
+-    /// <summary>
+-    /// The Square-generated ID of the <see href="https://developer.squareup.com/reference/square_2024-04-17/objects/Location">Location</see> where the related
+-    /// quantity of items is being tracked.
+-    /// </summary>
+-    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+-    [JsonPropertyName("location_id")]
+-    [MaxLength(100)]
+-    public string? LocationId { get; init; }
++    public InventoryState? ToState { get; init; }
+ 
+     /// <summary>
+@@ -185,4 +175,59 @@ public record InventoryAdjustment
+     public InventoryAdjustmentGroup? AdjustmentGroup { get; init; }
+ 
++    /// <summary>
++    /// The Square-generated ID of the <see href="entity:Location">Location</see> where the related
++    /// quantity of items is being tracked before the adjustment.
++    /// </summary>
++    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
++    [JsonPropertyName("from_location_id")]
++    [MaxLength(100)]
++    public string? FromLocationId { get; init; }
++
++    /// <summary>
++    /// The Square-generated ID of the <see href="entity:Location">Location</see> where the related
++    /// quantity of items is being tracked after the adjustment.
++    /// </summary>
++    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
++    [JsonPropertyName("to_location_id")]
++    [MaxLength(100)]
++    public string? ToLocationId { get; init; }
++
++    /// <summary>
++    /// Represents an amount of money. <c>Money</c> fields can be signed or unsigned.
++    /// Fields that do not explicitly define whether they are signed or unsigned are
++    /// considered unsigned and can only hold positive amounts. For signed fields, the
++    /// sign of the value indicates the purpose of the money transfer. See
++    /// <see href="https://developer.squareup.com/docs/build-basics/working-with-monetary-amounts">Working with Monetary Amounts</see>
++    /// for more information.
++    /// </summary>
++    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
++    [JsonPropertyName("cost_money")]
++    public Money? CostMoney { get; init; }
++
++    /// <summary>
++    /// The Square-generated ID of the Vendor from which the merchant purchased this product.
++    /// This field is only applicable for stock receive adjustments that introduce stock into the system (from_state is NONE or UNLINKED_RETURN).
++    /// This field will only accept writes if the merchant has an active subscription for either Retail Plus, Restaurants Plus, or Restaurants Premium.
++    /// </summary>
++    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
++    [JsonPropertyName("vendor_id")]
++    [MaxLength(100)]
++    public string? VendorId { get; init; }
++
++    /// <summary>
++    /// The Square-generated ID of the InventoryPhysicalCount (recount) that generated this adjustment, if applicable.
++    /// The quantity of an adjustment generated by a physical count cannot be edited.
++    /// </summary>
++    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
++    [JsonPropertyName("physical_count_id")]
++    public string? PhysicalCountId { get; init; }
++
++    /// <summary>
++    /// Identifies a standard or custom inventory adjustment reason.
++    /// </summary>
++    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
++    [JsonPropertyName("reason_id")]
++    public InventoryAdjustmentReasonId? ReasonId { get; init; }
++
+     [JsonExtensionData]
+     public AdditionalProperties AdditionalProperties { get; init; } = [];
+diff --git a/src/Square/Models/Location.cs b/src/Square/Models/Location.cs
+index 4ad8084..0d614ce 100644
+--- a/src/Square/Models/Location.cs
++++ b/src/Square/Models/Location.cs
+@@ -3,4 +3,5 @@ using System.ComponentModel.DataAnnotations;
+ using System.Text.Json.Serialization;
+ using Square.Core.Models;
++using Square.Models.Enums;
+ 
+ namespace Square.Models;
+@@ -52,5 +54,5 @@ public record Location
+     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+     [JsonPropertyName("capabilities")]
+-    public IReadOnlyList<string>? Capabilities { get; init; }
++    public IReadOnlyList<LocationCapability>? Capabilities { get; init; }
+ 
+     /// <summary>
+@@ -59,5 +61,5 @@ public record Location
+     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+     [JsonPropertyName("status")]
+-    public string? Status { get; init; }
++    public LocationStatus? Status { get; init; }
+ 
+     /// <summary>
+@@ -86,5 +86,5 @@ public record Location
+     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+     [JsonPropertyName("country")]
+-    public string? Country { get; init; }
++    public Country? Country { get; init; }
+ 
+     /// <summary>
+@@ -105,5 +104,5 @@ public record Location
+     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+     [JsonPropertyName("currency")]
+-    public string? Currency { get; init; }
++    public Currency? Currency { get; init; }
+ 
+     /// <summary>
+@@ -128,5 +127,5 @@ public record Location
+     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+     [JsonPropertyName("type")]
+-    public string? Type { get; init; }
++    public LocationType? Type { get; init; }
+ 
+     /// <summary>
+@@ -236,4 +235,22 @@ public record Location
+     public TaxIds? TaxIds { get; init; }
+ 
++    /// <summary>
++    /// The custom text that appears on receipts issued for this location.
++    /// This text can also be configured in the Seller Dashboard (Receipts section).
++    /// </summary>
++    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
++    [JsonPropertyName("custom_receipt_text")]
++    [MaxLength(1000)]
++    public string? CustomReceiptText { get; init; }
++
++    /// <summary>
++    /// The return policy that appears on receipts issued for this location.
++    /// This text can also be configured in the Seller Dashboard (Receipts section).
++    /// </summary>
++    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
++    [JsonPropertyName("return_policy")]
++    [MaxLength(1000)]
++    public string? ReturnPolicy { get; init; }
++
+     [JsonExtensionData]
+     public AdditionalProperties AdditionalProperties { get; init; } = [];
+diff --git a/src/Square/Models/Order.cs b/src/Square/Models/Order.cs
+index 4577f94..13ec76c 100644
+--- a/src/Square/Models/Order.cs
++++ b/src/Square/Models/Order.cs
+@@ -3,4 +3,5 @@ using System.ComponentModel.DataAnnotations;
+ using System.Text.Json.Serialization;
+ using Square.Core.Models;
++using Square.Models.Enums;
+ 
+ namespace Square.Models;
+@@ -223,5 +224,5 @@ public record Order
+     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+     [JsonPropertyName("state")]
+-    public string? State { get; init; }
++    public OrderState? State { get; init; }
+ 
+     /// <summary>
+@@ -303,5 +304,5 @@ public record Order
+     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+     [JsonPropertyName("ticket_name")]
+-    [MaxLength(30)]
++    [MaxLength(255)]
+     public string? TicketName { get; init; }
+ 
+diff --git a/src/Square/Models/UpsertCatalogObjectRequest.cs b/src/Square/Models/UpsertCatalogObjectRequest.cs
+index 82a42df..d3f0d84 100644
+--- a/src/Square/Models/UpsertCatalogObjectRequest.cs
++++ b/src/Square/Models/UpsertCatalogObjectRequest.cs
+@@ -22,5 +22,5 @@ public record UpsertCatalogObjectRequest
+     /// </summary>
+     [JsonPropertyName("idempotency_key")]
+-    [MinLength(1)]
++    [StringLength(128, MinimumLength = 1)]
+     public required string IdempotencyKey { get; init; }
+ 

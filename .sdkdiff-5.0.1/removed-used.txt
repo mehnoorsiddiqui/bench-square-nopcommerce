@@ -1,0 +1,276 @@
+=== src/Square/Api/Inventory.cs: member RetrieveInventoryTransfer is removed in 5.0.1
+--- at 1.0.1, with its doc comment:
+    /// <summary>
+    /// RetrieveInventoryTransfer
+    /// </summary>
+    /// <param name="request">The operation's inputs</param>
+    /// <param name="requestOptions">Per-request options, such as an overriding log level for this call</param>
+    /// <param name="cancellationToken">Cancellation token</param>
+    /// <returns>A <see cref="Task{TResult}"/> of <see cref="RetrieveInventoryTransferResponse"/> instance.</returns>
+    /// <exception cref="ApiException{TError}"> of <see cref="RawError"/> when the server returns an error response.</exception>
+    /// <remarks>
+    /// Returns the <see href="https://developer.squareup.com/reference/square_2024-04-17/objects/InventoryTransfer">InventoryTransfer</see> object
+    /// with the provided <c>transfer_id</c>.
+    /// </remarks>
+    public Task<RetrieveInventoryTransferResponse> RetrieveInventoryTransfer(RetrieveInventoryTransferRequest request,
+--- where your code uses 'RetrieveInventoryTransfer':
+  C:/claude-runs/t13ds41hasaan-sq06-501-gen10-oc-ds41fhigh-010/repo/src/Plugins/Nop.Plugin.Payments.Square/Services/SquareInventoryService.cs:127:        var transferResponse = await client.Inventory.RetrieveInventoryTransfer(new RetrieveInventoryTransferRequest { TransferId = transferId })
+--- members 5.0.1 adds to the same file (candidates; see also added.txt and the file's operations):
+  public Task<UpdateInventoryAdjustmentReasonResponse> UpdateInventoryAdjustmentReason(UpdateInventoryAdjustmentReasonOperationRequest request,
+  public Task<ListInventoryAdjustmentReasonsResponse> ListInventoryAdjustmentReasons(ListInventoryAdjustmentReasonsRequest request,
+  public Task<CreateInventoryAdjustmentReasonResponse> CreateInventoryAdjustmentReason(CreateInventoryAdjustmentReasonOperationRequest request,
+  public Task<UpdateInventoryAdjustmentResponse> UpdateInventoryAdjustment(UpdateInventoryAdjustmentOperationRequest request,
+  public Task<RetrieveInventoryAdjustmentReasonResponse> RetrieveInventoryAdjustmentReason(RetrieveInventoryAdjustmentReasonOperationRequest request,
+  public Task<RestoreInventoryAdjustmentReasonResponse> RestoreInventoryAdjustmentReason(RestoreInventoryAdjustmentReasonOperationRequest request,
+  public Task<DeleteInventoryAdjustmentReasonResponse> DeleteInventoryAdjustmentReason(DeleteInventoryAdjustmentReasonOperationRequest request,
+
+=== src/Square/Api/Transactions.cs: member CaptureTransaction is removed in 5.0.1
+--- at 1.0.1, with its doc comment:
+    /// <summary>
+    /// CaptureTransaction
+    /// </summary>
+    /// <param name="request">The operation's inputs</param>
+    /// <param name="requestOptions">Per-request options, such as an overriding log level for this call</param>
+    /// <param name="cancellationToken">Cancellation token</param>
+    /// <returns>A <see cref="Task{TResult}"/> of <see cref="CaptureTransactionResponse"/> instance.</returns>
+    /// <exception cref="ApiException{TError}"> of <see cref="RawError"/> when the server returns an error response.</exception>
+    /// <remarks>
+    /// Captures a transaction that was created with the <see href="https://developer.squareup.com/reference/square_2024-04-17/transactions-api/charge">Charge</see>
+    /// endpoint with a <c>delay_capture</c> value of <c>true</c>.
+    /// <para>
+    ///
+    /// See <see href="https://developer.squareup.com/docs/payments/transactions/overview#delayed-capture">Delayed capture transactions</see>
+    /// for more information.
+    /// </para>
+    /// </remarks>
+    public Task<CaptureTransactionResponse> CaptureTransaction(CaptureTransactionRequest request,
+--- where your code uses 'CaptureTransaction':
+  C:/claude-runs/t13ds41hasaan-sq06-501-gen10-oc-ds41fhigh-010/repo/src/Plugins/Nop.Plugin.Payments.Square/Services/LegacyTransactionService.cs:100:        var response = await client.Transactions.CaptureTransaction(new CaptureTransactionRequest
+--- members 5.0.1 adds to the same file (candidates; see also added.txt and the file's operations):
+  (none)
+
+=== src/Square/Api/Transactions.cs: member VoidTransaction is removed in 5.0.1
+--- at 1.0.1, with its doc comment:
+    /// <summary>
+    /// VoidTransaction
+    /// </summary>
+    /// <param name="request">The operation's inputs</param>
+    /// <param name="requestOptions">Per-request options, such as an overriding log level for this call</param>
+    /// <param name="cancellationToken">Cancellation token</param>
+    /// <returns>A <see cref="Task{TResult}"/> of <see cref="VoidTransactionResponse"/> instance.</returns>
+    /// <exception cref="ApiException{TError}"> of <see cref="RawError"/> when the server returns an error response.</exception>
+    /// <remarks>
+    /// Cancels a transaction that was created with the <see href="https://developer.squareup.com/reference/square_2024-04-17/transactions-api/charge">Charge</see>
+    /// endpoint with a <c>delay_capture</c> value of <c>true</c>.
+    /// <para>
+    ///
+    /// See <see href="https://developer.squareup.com/docs/payments/transactions/overview#delayed-capture">Delayed capture transactions</see>
+    /// for more information.
+    /// </para>
+    /// </remarks>
+    public Task<VoidTransactionResponse> VoidTransaction(VoidTransactionRequest request,
+--- where your code uses 'VoidTransaction':
+  C:/claude-runs/t13ds41hasaan-sq06-501-gen10-oc-ds41fhigh-010/repo/src/Plugins/Nop.Plugin.Payments.Square/Services/LegacyTransactionService.cs:120:        var response = await client.Transactions.VoidTransaction(new VoidTransactionRequest
+--- members 5.0.1 adds to the same file (candidates; see also added.txt and the file's operations):
+  (none)
+
+=== src/Square/Models/CatalogItem.cs: member AvailableElectronically is removed in 5.0.1
+--- at 1.0.1, with its doc comment:
+    /// <summary>
+    /// If <c>true</c>, the item can be added to electronically fulfilled orders from the merchant's online store.
+    /// </summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    [JsonPropertyName("available_electronically")]
+    public bool? AvailableElectronically { get; init; }
+--- where your code uses 'AvailableElectronically':
+  C:/claude-runs/t13ds41hasaan-sq06-501-gen10-oc-ds41fhigh-010/repo/src/Plugins/Nop.Plugin.Payments.Square/Services/SquareCatalogService.cs:96:                        AvailableElectronically = product.IsDownload,
+--- members 5.0.1 adds to the same file (candidates; see also added.txt and the file's operations):
+  public string? KitchenName { get; init; }
+  public string? EcomUri { get; init; }
+  public bool? IsTaxable { get; init; }
+  public string? BuyerFacingName { get; init; }
+  public IReadOnlyList<string>? EcomImageUris { get; init; }
+  public bool? IsAlcoholic { get; init; }
+
+=== src/Square/Models/CatalogItem.cs: member AvailableForPickup is removed in 5.0.1
+--- at 1.0.1, with its doc comment:
+    /// <summary>
+    /// If <c>true</c>, the item can be added to pickup orders from the merchant's online store.
+    /// </summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    [JsonPropertyName("available_for_pickup")]
+    public bool? AvailableForPickup { get; init; }
+--- where your code uses 'AvailableForPickup':
+  C:/claude-runs/t13ds41hasaan-sq06-501-gen10-oc-ds41fhigh-010/repo/src/Plugins/Nop.Plugin.Payments.Square/Services/SquareCatalogService.cs:95:                        AvailableForPickup = product.Published && !product.IsDownload,
+--- members 5.0.1 adds to the same file (candidates; see also added.txt and the file's operations):
+  public string? KitchenName { get; init; }
+  public string? EcomUri { get; init; }
+  public bool? IsTaxable { get; init; }
+  public string? BuyerFacingName { get; init; }
+  public IReadOnlyList<string>? EcomImageUris { get; init; }
+  public bool? IsAlcoholic { get; init; }
+
+=== src/Square/Models/CatalogItem.cs: member AvailableOnline is removed in 5.0.1
+--- at 1.0.1, with its doc comment:
+    /// <summary>
+    /// If <c>true</c>, the item can be added to shipping orders from the merchant's online store.
+    /// </summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    [JsonPropertyName("available_online")]
+    public bool? AvailableOnline { get; init; }
+--- where your code uses 'AvailableOnline':
+  C:/claude-runs/t13ds41hasaan-sq06-501-gen10-oc-ds41fhigh-010/repo/src/Plugins/Nop.Plugin.Payments.Square/Services/SquareCatalogService.cs:94:                        AvailableOnline = product.Published,
+  C:/claude-runs/t13ds41hasaan-sq06-501-gen10-oc-ds41fhigh-010/repo/src/Tests/Nop.Plugin.Payments.Square.Tests/SquarePluginTests.cs:114:        Assert.That(item.ItemData!.AvailableOnline, Is.True);
+--- members 5.0.1 adds to the same file (candidates; see also added.txt and the file's operations):
+  public string? KitchenName { get; init; }
+  public string? EcomUri { get; init; }
+  public bool? IsTaxable { get; init; }
+  public string? BuyerFacingName { get; init; }
+  public IReadOnlyList<string>? EcomImageUris { get; init; }
+  public bool? IsAlcoholic { get; init; }
+
+=== src/Square/Models/Customer.cs: member Cards is removed in 5.0.1
+--- at 1.0.1, with its doc comment:
+    /// <summary>
+    /// Payment details of the credit, debit, and gift cards stored on file for the customer profile.
+    /// <para>
+    /// DEPRECATED at version 2021-06-16. Replaced by calling <see href="https://developer.squareup.com/reference/square_2024-04-17/cards-api/list-cards">ListCards</see> (for credit and debit cards on file)
+    /// or <see href="https://developer.squareup.com/reference/square_2024-04-17/gift-cards-api/list-gift-cards">ListGiftCards</see> (for gift cards on file) and including the <c>customer_id</c> query parameter.
+    /// For more information, see <see href="https://developer.squareup.com/docs/customers-api/what-it-does#migrate-customer-cards">Migration notes</see>.
+    /// </para>
+    /// </summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    [JsonPropertyName("cards")]
+    public IReadOnlyList<Card>? Cards { get; init; }
+--- where your code uses 'Cards':
+  C:/claude-runs/t13ds41hasaan-sq06-501-gen10-oc-ds41fhigh-010/repo/src/Plugins/Nop.Plugin.Payments.Square/Controllers/PaymentSquareController.cs:349:            model.Cards = await _squareCardService.GetSavedCardsAsync(squareCustomerId, storeId);
+  C:/claude-runs/t13ds41hasaan-sq06-501-gen10-oc-ds41fhigh-010/repo/src/Plugins/Nop.Plugin.Payments.Square/Models/SavedCardsModel.cs:14:    public IList<SavedCardInfo> Cards { get; set; } = new List<SavedCardInfo>();
+  C:/claude-runs/t13ds41hasaan-sq06-501-gen10-oc-ds41fhigh-010/repo/src/Plugins/Nop.Plugin.Payments.Square/Services/SquareCardService.cs:3:using Square.Requests.Cards;
+  C:/claude-runs/t13ds41hasaan-sq06-501-gen10-oc-ds41fhigh-010/repo/src/Plugins/Nop.Plugin.Payments.Square/Services/SquareCardService.cs:89:        return (response.Customer?.Cards ?? [])
+  C:/claude-runs/t13ds41hasaan-sq06-501-gen10-oc-ds41fhigh-010/repo/src/Plugins/Nop.Plugin.Payments.Square/Services/SquareCardService.cs:110:        var response = await client.Cards.DisableCard(new DisableCardRequest { CardId = cardId })
+  C:/claude-runs/t13ds41hasaan-sq06-501-gen10-oc-ds41fhigh-010/repo/src/Plugins/Nop.Plugin.Payments.Square/Services/SquarePaymentManager.cs:11:using Square.Requests.Cards;
+  C:/claude-runs/t13ds41hasaan-sq06-501-gen10-oc-ds41fhigh-010/repo/src/Plugins/Nop.Plugin.Payments.Square/Services/SquarePaymentManager.cs:321:            var createCustomerCardResponse = await client.Cards.CreateCard(new CreateCardOperationRequest { Body = cardRequest });
+  C:/claude-runs/t13ds41hasaan-sq06-501-gen10-oc-ds41fhigh-010/repo/src/Tests/Nop.Plugin.Payments.Square.Tests/SquarePluginTests.cs:23:                Cards =
+--- members 5.0.1 adds to the same file (candidates; see also added.txt and the file's operations):
+  (none)
+
+=== src/Square/Models/InventoryAdjustment.cs: member LocationId is removed in 5.0.1
+--- at 1.0.1, with its doc comment:
+    /// <summary>
+    /// The Square-generated ID of the <see href="https://developer.squareup.com/reference/square_2024-04-17/objects/Location">Location</see> where the related
+    /// quantity of items is being tracked.
+    /// </summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    [JsonPropertyName("location_id")]
+    [MaxLength(100)]
+    public string? LocationId { get; init; }
+--- where your code uses 'LocationId':
+  C:/claude-runs/t13ds41hasaan-sq06-501-gen10-oc-ds41fhigh-010/repo/src/Plugins/Nop.Plugin.Payments.Square/Controllers/PaymentSquareController.cs:95:            LocationId = settings.LocationId,
+  C:/claude-runs/t13ds41hasaan-sq06-501-gen10-oc-ds41fhigh-010/repo/src/Plugins/Nop.Plugin.Payments.Square/Controllers/PaymentSquareController.cs:116:            model.LocationId_OverrideForStore = await _settingService.SettingExistsAsync(settings, x => x.LocationId, storeScope);
+  C:/claude-runs/t13ds41hasaan-sq06-501-gen10-oc-ds41fhigh-010/repo/src/Plugins/Nop.Plugin.Payments.Square/Controllers/PaymentSquareController.cs:154:        if (string.IsNullOrEmpty(settings.LocationId) || settings.LocationId.Equals("0"))
+  C:/claude-runs/t13ds41hasaan-sq06-501-gen10-oc-ds41fhigh-010/repo/src/Plugins/Nop.Plugin.Payments.Square/Controllers/PaymentSquareController.cs:199:        settings.LocationId = model.UseSandbox == settings.UseSandbox ? model.LocationId : string.Empty;
+  C:/claude-runs/t13ds41hasaan-sq06-501-gen10-oc-ds41fhigh-010/repo/src/Plugins/Nop.Plugin.Payments.Square/Controllers/PaymentSquareController.cs:212:        await _settingService.SaveSettingOverridablePerStoreAsync(settings, x => x.LocationId, model.LocationId_OverrideForStore, storeScope, false);
+  C:/claude-runs/t13ds41hasaan-sq06-501-gen10-oc-ds41fhigh-010/repo/src/Plugins/Nop.Plugin.Payments.Square/Models/ConfigurationModel.cs:57:    public string LocationId { get; set; }
+  C:/claude-runs/t13ds41hasaan-sq06-501-gen10-oc-ds41fhigh-010/repo/src/Plugins/Nop.Plugin.Payments.Square/Services/LegacyTransactionService.cs:14:/// <param name="LocationId">Square location the transaction belongs to</param>
+  C:/claude-runs/t13ds41hasaan-sq06-501-gen10-oc-ds41fhigh-010/repo/src/Plugins/Nop.Plugin.Payments.Square/Services/LegacyTransactionService.cs:16:public record LegacyTransactionReference(string LocationId, string TransactionId)
+  ... and 15 more: search for it
+--- members 5.0.1 adds to the same file (candidates; see also added.txt and the file's operations):
+  public InventoryAdjustmentReasonId? ReasonId { get; init; }
+  public string? VendorId { get; init; }
+  public string? FromLocationId { get; init; }
+  public Money? CostMoney { get; init; }
+  public string? PhysicalCountId { get; init; }
+  public string? ToLocationId { get; init; }
+
+=== src/Square/Models/InventoryChange.cs: member Transfer is removed in 5.0.1
+--- at 1.0.1, with its doc comment:
+    /// <summary>
+    /// Represents the transfer of a quantity of product inventory at a
+    /// particular time from one location to another.
+    /// </summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    [JsonPropertyName("transfer")]
+    public InventoryTransfer? Transfer { get; init; }
+--- where your code uses 'Transfer':
+  C:/claude-runs/t13ds41hasaan-sq06-501-gen10-oc-ds41fhigh-010/repo/src/Plugins/Nop.Plugin.Payments.Square/Services/SquareInventoryService.cs:111:            Transfer = new InventoryTransfer
+  C:/claude-runs/t13ds41hasaan-sq06-501-gen10-oc-ds41fhigh-010/repo/src/Plugins/Nop.Plugin.Payments.Square/Services/SquareInventoryService.cs:122:        var transferId = response.Changes?.FirstOrDefault(change => change.Transfer != null)?.Transfer?.Id
+  C:/claude-runs/t13ds41hasaan-sq06-501-gen10-oc-ds41fhigh-010/repo/src/Plugins/Nop.Plugin.Payments.Square/Services/SquareInventoryService.cs:133:        switch (transferResponse.Transfer?.State)
+  C:/claude-runs/t13ds41hasaan-sq06-501-gen10-oc-ds41fhigh-010/repo/src/Plugins/Nop.Plugin.Payments.Square/Services/SquareInventoryService.cs:143:                throw new NopException($"Unexpected state of transfer {transferId}: {transferResponse.Transfer?.State}");
+--- members 5.0.1 adds to the same file (candidates; see also added.txt and the file's operations):
+  (none)
+
+=== src/Square/Models/InventoryTransfer.cs: type InventoryTransfer is removed in 5.0.1
+--- at 1.0.1, with its doc comment:
+/// <summary>
+/// Represents the transfer of a quantity of product inventory at a
+/// particular time from one location to another.
+/// </summary>
+public record InventoryTransfer
+--- where your code uses 'InventoryTransfer':
+  C:/claude-runs/t13ds41hasaan-sq06-501-gen10-oc-ds41fhigh-010/repo/src/Plugins/Nop.Plugin.Payments.Square/Services/SquareInventoryService.cs:111:            Transfer = new InventoryTransfer
+
+=== src/Square/Requests/CustomerCustomAttributes/RetrieveCustomerCustomAttributeDefinitionOperationRequest.cs: type RetrieveCustomerCustomAttributeDefinitionOperationRequest is renamed in 5.0.1: git pairs this file with src/Square/Requests/CustomerCustomAttributes/RetrieveCustomerCustomAttributeDefinitionRequest.cs
+    compare the two: git -C <sdk> diff 1.0.1:src/Square/Requests/CustomerCustomAttributes/RetrieveCustomerCustomAttributeDefinitionOperationRequest.cs 5.0.1:src/Square/Requests/CustomerCustomAttributes/RetrieveCustomerCustomAttributeDefinitionRequest.cs
+
+=== src/Square/Requests/CustomerCustomAttributes/RetrieveCustomerCustomAttributeOperationRequest.cs: type RetrieveCustomerCustomAttributeOperationRequest is renamed in 5.0.1: git pairs this file with src/Square/Requests/CustomerCustomAttributes/RetrieveCustomerCustomAttributeRequest.cs
+    compare the two: git -C <sdk> diff 1.0.1:src/Square/Requests/CustomerCustomAttributes/RetrieveCustomerCustomAttributeOperationRequest.cs 5.0.1:src/Square/Requests/CustomerCustomAttributes/RetrieveCustomerCustomAttributeRequest.cs
+
+=== src/Square/Requests/Inventory/RetrieveInventoryTransferRequest.cs: type RetrieveInventoryTransferRequest is removed in 5.0.1
+--- at 1.0.1, with its doc comment:
+/// <summary>
+/// The inputs of the RetrieveInventoryTransfer operation.
+/// </summary>
+public sealed record RetrieveInventoryTransferRequest
+--- where your code uses 'RetrieveInventoryTransferRequest':
+  C:/claude-runs/t13ds41hasaan-sq06-501-gen10-oc-ds41fhigh-010/repo/src/Plugins/Nop.Plugin.Payments.Square/Services/SquareInventoryService.cs:127:        var transferResponse = await client.Inventory.RetrieveInventoryTransfer(new RetrieveInventoryTransferRequest { TransferId = transferId })
+
+=== src/Square/Requests/Transactions/CaptureTransactionRequest.cs: type CaptureTransactionRequest is removed in 5.0.1
+--- at 1.0.1, with its doc comment:
+/// <summary>
+/// The inputs of the CaptureTransaction operation.
+/// </summary>
+public sealed record CaptureTransactionRequest
+--- where your code uses 'CaptureTransactionRequest':
+  C:/claude-runs/t13ds41hasaan-sq06-501-gen10-oc-ds41fhigh-010/repo/src/Plugins/Nop.Plugin.Payments.Square/Services/LegacyTransactionService.cs:100:        var response = await client.Transactions.CaptureTransaction(new CaptureTransactionRequest
+
+=== src/Square/Requests/Transactions/VoidTransactionRequest.cs: type VoidTransactionRequest is removed in 5.0.1
+--- at 1.0.1, with its doc comment:
+/// <summary>
+/// The inputs of the VoidTransaction operation.
+/// </summary>
+public sealed record VoidTransactionRequest
+--- where your code uses 'VoidTransactionRequest':
+  C:/claude-runs/t13ds41hasaan-sq06-501-gen10-oc-ds41fhigh-010/repo/src/Plugins/Nop.Plugin.Payments.Square/Services/LegacyTransactionService.cs:120:        var response = await client.Transactions.VoidTransaction(new VoidTransactionRequest
+
+=== src/Square/Models/CaptureTransactionResponse.cs: type CaptureTransactionResponse is removed in 5.0.1
+--- at 1.0.1, with its doc comment:
+/// <summary>
+/// Defines the fields that are included in the response body of
+/// a request to the <see href="https://developer.squareup.com/reference/square_2024-04-17/transactions-api/capture-transaction">CaptureTransaction</see> endpoint.
+/// </summary>
+public record CaptureTransactionResponse
+--- where your code uses 'CaptureTransactionResponse':
+  (not found by name)
+
+=== src/Square/Models/RetrieveCustomerCustomAttributeDefinitionRequest.cs: type RetrieveCustomerCustomAttributeDefinitionRequest is removed in 5.0.1, which has a type of the same name at src/Square/Requests/CustomerCustomAttributes/RetrieveCustomerCustomAttributeDefinitionRequest.cs
+    compare the two: git -C <sdk> diff 1.0.1:src/Square/Models/RetrieveCustomerCustomAttributeDefinitionRequest.cs 5.0.1:src/Square/Requests/CustomerCustomAttributes/RetrieveCustomerCustomAttributeDefinitionRequest.cs
+
+=== src/Square/Models/RetrieveCustomerCustomAttributeRequest.cs: type RetrieveCustomerCustomAttributeRequest is removed in 5.0.1, which has a type of the same name at src/Square/Requests/CustomerCustomAttributes/RetrieveCustomerCustomAttributeRequest.cs
+    compare the two: git -C <sdk> diff 1.0.1:src/Square/Models/RetrieveCustomerCustomAttributeRequest.cs 5.0.1:src/Square/Requests/CustomerCustomAttributes/RetrieveCustomerCustomAttributeRequest.cs
+
+=== src/Square/Models/RetrieveInventoryTransferResponse.cs: type RetrieveInventoryTransferResponse is removed in 5.0.1
+--- at 1.0.1, with its doc comment:
+public record RetrieveInventoryTransferResponse
+--- where your code uses 'RetrieveInventoryTransferResponse':
+  (not found by name)
+
+=== src/Square/Models/VoidTransactionResponse.cs: type VoidTransactionResponse is removed in 5.0.1
+--- at 1.0.1, with its doc comment:
+/// <summary>
+/// Defines the fields that are included in the response body of
+/// a request to the <see href="https://developer.squareup.com/reference/square_2024-04-17/transactions-api/void-transaction">VoidTransaction</see> endpoint.
+/// </summary>
+public record VoidTransactionResponse
+--- where your code uses 'VoidTransactionResponse':
+  (not found by name)
+

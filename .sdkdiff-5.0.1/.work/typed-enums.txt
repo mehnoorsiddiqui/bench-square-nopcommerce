@@ -1,0 +1,17 @@
+src/Square/Models/Enums/CardType.cs
+src/Square/Models/Enums/CatalogItemProductType.cs
+src/Square/Models/Enums/CatalogObjectType.cs
+src/Square/Models/Enums/CatalogPricingType.cs
+src/Square/Models/Enums/Country.cs
+src/Square/Models/Enums/CustomAttributeDefinitionVisibility.cs
+src/Square/Models/Enums/ErrorCategory.cs
+src/Square/Models/Enums/ErrorCode.cs
+src/Square/Models/Enums/InventoryChangeType.cs
+src/Square/Models/Enums/InventoryState.cs
+src/Square/Models/Enums/LocationCapability.cs
+src/Square/Models/Enums/LocationStatus.cs
+src/Square/Models/Enums/LocationType.cs
+src/Square/Models/Enums/OrderState.cs
+src/Square/Models/Enums/RefundStatus.cs
+src/Square/Models/Enums/TenderType.cs
+src/Square/Models/Enums/TransactionProduct.cs

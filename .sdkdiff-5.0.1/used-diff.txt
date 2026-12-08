@@ -1,0 +1,2982 @@
+diff --git a/src/Square/Api/Cards.cs b/src/Square/Api/Cards.cs
+index c0c2bc1..ae59896 100644
+--- a/src/Square/Api/Cards.cs
++++ b/src/Square/Api/Cards.cs
+@@ -93,7 +93,7 @@ public sealed class Cards
+     /// Retrieves a list of cards owned by the account making the request.
+     /// A max of 25 cards will be returned.
+     /// </remarks>
+-    public Task<ListCardsResponse> ListCards(ListCardsOperationRequest request,
++    public Task<ListCardsResponse> ListCards(ListCardsRequest request,
+         RequestOptions? requestOptions = null,
+         CancellationToken cancellationToken = default) =>
+         _rawClient.Execute(
+diff --git a/src/Square/Api/Catalog.cs b/src/Square/Api/Catalog.cs
+index 6ffef42..7d69575 100644
+--- a/src/Square/Api/Catalog.cs
++++ b/src/Square/Api/Catalog.cs
+@@ -166,6 +173,41 @@ public sealed class Catalog
+             requestOptions,
+             cancellationToken);
+ 
++    /// <summary>
++    /// CreateCatalogImage
++    /// </summary>
++    /// <param name="request">The operation's inputs</param>
++    /// <param name="requestOptions">Per-request options, such as an overriding log level for this call</param>
++    /// <param name="cancellationToken">Cancellation token</param>
++    /// <returns>A <see cref="Task{TResult}"/> of <see cref="CreateCatalogImageResponse"/> instance.</returns>
++    /// <exception cref="ApiException{TError}"> of <see cref="RawError"/> when the server returns an error response.</exception>
++    /// <remarks>
++    /// Uploads an image file to be represented by a <see href="entity:CatalogImage">CatalogImage</see> object that can be linked to an existing
++    /// <see href="entity:CatalogObject">CatalogObject</see> instance. The resulting <c>CatalogImage</c> is unattached to any <c>CatalogObject</c> if the <c>object_id</c>
++    /// is not specified.
++    /// <para>
++    /// This <c>CreateCatalogImage</c> endpoint accepts HTTP multipart/form-data requests with a JSON part and an image file part in
++    /// JPEG, PJPEG, PNG, or GIF format. The maximum file size is 15MB.
++    /// </para>
++    /// </remarks>
++    public Task<CreateCatalogImageResponse> CreateCatalogImage(CreateCatalogImageOperationRequest request,
++        RequestOptions? requestOptions = null,
++        CancellationToken cancellationToken = default) =>
++        _rawClient.Execute(
++            _server.Default("/v2/catalog/images"),
++            [],
++            [],
++            [new HeaderParam("Idempotency-Key", Guid.NewGuid())],
++            HttpMethod.Post,
++            FormRequest.Create(
++                new MultipartParam("request", request.Request, "application/json; charset=utf-8"),
++                new MultipartParam("image_file", request.ImageFile)),
++            JsonResponse.Create<CreateCatalogImageResponse>(),
++            RawErrorResponse.Instance,
++            _auth.BearerAuth,
++            requestOptions,
++            cancellationToken);
++
+     /// <summary>
+     /// DeleteCatalogObject
+     /// </summary>
+@@ -223,7 +267,7 @@ public sealed class Catalog
+     /// and set the <c>include_deleted_objects</c> attribute value to <c>true</c>.
+     /// </para>
+     /// </remarks>
+-    public Task<ListCatalogResponse> ListCatalog(ListCatalogOperationRequest request,
++    public Task<ListCatalogResponse> ListCatalog(ListCatalogRequest request,
+         RequestOptions? requestOptions = null,
+         CancellationToken cancellationToken = default) =>
+         _rawClient.Execute(
+@@ -252,15 +296,15 @@ public sealed class Catalog
+     /// <returns>A <see cref="Task{TResult}"/> of <see cref="RetrieveCatalogObjectResponse"/> instance.</returns>
+     /// <exception cref="ApiException{TError}"> of <see cref="RawError"/> when the server returns an error response.</exception>
+     /// <remarks>
+-    /// Returns a single <see href="https://developer.squareup.com/reference/square_2024-04-17/objects/CatalogItem">CatalogItem</see> as a
+-    /// <see href="https://developer.squareup.com/reference/square_2024-04-17/objects/CatalogObject">CatalogObject</see> based on the provided ID. The returned
+-    /// object includes all of the relevant <see href="https://developer.squareup.com/reference/square_2024-04-17/objects/CatalogItem">CatalogItem</see>
+-    /// information including: <see href="https://developer.squareup.com/reference/square_2024-04-17/objects/CatalogItemVariation">CatalogItemVariation</see>
++    /// Returns a single <see href="entity:CatalogItem">CatalogItem</see> as a
++    /// <see href="entity:CatalogObject">CatalogObject</see> based on the provided ID. The returned
++    /// object includes all of the relevant <see href="entity:CatalogItem">CatalogItem</see>
++    /// information including: <see href="entity:CatalogItemVariation">CatalogItemVariation</see>
+     /// children, references to its
+-    /// <see href="https://developer.squareup.com/reference/square_2024-04-17/objects/CatalogModifierList">CatalogModifierList</see> objects, and the ids of
+-    /// any <see href="https://developer.squareup.com/reference/square_2024-04-17/objects/CatalogTax">CatalogTax</see> objects that apply to it.
++    /// <see href="entity:CatalogModifierList">CatalogModifierList</see> objects, and the ids of
++    /// any <see href="entity:CatalogTax">CatalogTax</see> objects that apply to it.
+     /// </remarks>
+-    public Task<RetrieveCatalogObjectResponse> RetrieveCatalogObject(RetrieveCatalogObjectOperationRequest request,
++    public Task<RetrieveCatalogObjectResponse> RetrieveCatalogObject(RetrieveCatalogObjectRequest request,
+         RequestOptions? requestOptions = null,
+         CancellationToken cancellationToken = default) =>
+         _rawClient.Execute(
+@@ -356,6 +406,39 @@ public sealed class Catalog
+             requestOptions,
+             cancellationToken);
+ 
++    /// <summary>
++    /// UpdateCatalogImage
++    /// </summary>
++    /// <param name="request">The operation's inputs</param>
++    /// <param name="requestOptions">Per-request options, such as an overriding log level for this call</param>
++    /// <param name="cancellationToken">Cancellation token</param>
++    /// <returns>A <see cref="Task{TResult}"/> of <see cref="UpdateCatalogImageResponse"/> instance.</returns>
++    /// <exception cref="ApiException{TError}"> of <see cref="RawError"/> when the server returns an error response.</exception>
++    /// <remarks>
++    /// Uploads a new image file to replace the existing one in the specified <see href="entity:CatalogImage">CatalogImage</see> object.
++    /// <para>
++    /// This <c>UpdateCatalogImage</c> endpoint accepts HTTP multipart/form-data requests with a JSON part and an image file part in
++    /// JPEG, PJPEG, PNG, or GIF format. The maximum file size is 15MB.
++    /// </para>
++    /// </remarks>
++    public Task<UpdateCatalogImageResponse> UpdateCatalogImage(UpdateCatalogImageOperationRequest request,
++        RequestOptions? requestOptions = null,
++        CancellationToken cancellationToken = default) =>
++        _rawClient.Execute(
++            _server.Default("/v2/catalog/images/{image_id}"),
++            [new TemplateParam("image_id", request.ImageId)],
++            [],
++            [new HeaderParam("Idempotency-Key", Guid.NewGuid())],
++            HttpMethod.Put,
++            FormRequest.Create(
++                new MultipartParam("request", request.Request, "application/json; charset=utf-8"),
++                new MultipartParam("image_file", request.ImageFile)),
++            JsonResponse.Create<UpdateCatalogImageResponse>(),
++            RawErrorResponse.Instance,
++            _auth.BearerAuth,
++            requestOptions,
++            cancellationToken);
++
+     /// <summary>
+     /// UpdateItemModifierLists
+     /// </summary>
+diff --git a/src/Square/Api/CustomerCustomAttributes.cs b/src/Square/Api/CustomerCustomAttributes.cs
+index 42e1e28..7ce5d4a 100644
+--- a/src/Square/Api/CustomerCustomAttributes.cs
++++ b/src/Square/Api/CustomerCustomAttributes.cs
+@@ -191,7 +191,7 @@ public sealed class CustomerCustomAttributes
+     /// seller-defined custom attributes (also known as custom fields) are always set to <c>VISIBILITY_READ_WRITE_VALUES</c>.
+     /// </para>
+     /// </remarks>
+-    public Task<ListCustomerCustomAttributeDefinitionsResponse> ListCustomerCustomAttributeDefinitions(ListCustomerCustomAttributeDefinitionsOperationRequest request,
++    public Task<ListCustomerCustomAttributeDefinitionsResponse> ListCustomerCustomAttributeDefinitions(ListCustomerCustomAttributeDefinitionsRequest request,
+         RequestOptions? requestOptions = null,
+         CancellationToken cancellationToken = default) =>
+         _rawClient.Execute(
+@@ -227,7 +227,7 @@ public sealed class CustomerCustomAttributes
+     /// and set to <c>VISIBILITY_READ_ONLY</c> or <c>VISIBILITY_READ_WRITE_VALUES</c>.
+     /// </para>
+     /// </remarks>
+-    public Task<ListCustomerCustomAttributesResponse> ListCustomerCustomAttributes(ListCustomerCustomAttributesOperationRequest request,
++    public Task<ListCustomerCustomAttributesResponse> ListCustomerCustomAttributes(ListCustomerCustomAttributesRequest request,
+         RequestOptions? requestOptions = null,
+         CancellationToken cancellationToken = default) =>
+         _rawClient.Execute(
+@@ -267,7 +267,7 @@ public sealed class CustomerCustomAttributes
+     /// (also known as custom fields) are always set to <c>VISIBILITY_READ_WRITE_VALUES</c>.
+     /// </para>
+     /// </remarks>
+-    public Task<RetrieveCustomerCustomAttributeResponse> RetrieveCustomerCustomAttribute(RetrieveCustomerCustomAttributeOperationRequest request,
++    public Task<RetrieveCustomerCustomAttributeResponse> RetrieveCustomerCustomAttribute(RetrieveCustomerCustomAttributeRequest request,
+         RequestOptions? requestOptions = null,
+         CancellationToken cancellationToken = default) =>
+         _rawClient.Execute(
+@@ -299,7 +299,7 @@ public sealed class CustomerCustomAttributes
+     /// (also known as custom fields) are always set to <c>VISIBILITY_READ_WRITE_VALUES</c>.
+     /// </para>
+     /// </remarks>
+-    public Task<RetrieveCustomerCustomAttributeDefinitionResponse> RetrieveCustomerCustomAttributeDefinition(RetrieveCustomerCustomAttributeDefinitionOperationRequest request,
++    public Task<RetrieveCustomerCustomAttributeDefinitionResponse> RetrieveCustomerCustomAttributeDefinition(RetrieveCustomerCustomAttributeDefinitionRequest request,
+         RequestOptions? requestOptions = null,
+         CancellationToken cancellationToken = default) =>
+         _rawClient.Execute(
+diff --git a/src/Square/Api/Customers.cs b/src/Square/Api/Customers.cs
+index 13cd7c9..1529b88 100644
+--- a/src/Square/Api/Customers.cs
++++ b/src/Square/Api/Customers.cs
+@@ -274,7 +271,7 @@ public sealed class Customers
+     /// To delete a customer profile that was created by merging existing profiles, you must use the ID of the newly created profile.
+     /// </para>
+     /// </remarks>
+-    public Task<DeleteCustomerResponse> DeleteCustomer(DeleteCustomerOperationRequest request,
++    public Task<DeleteCustomerResponse> DeleteCustomer(DeleteCustomerRequest request,
+         RequestOptions? requestOptions = null,
+         CancellationToken cancellationToken = default) =>
+         _rawClient.Execute(
+@@ -333,7 +330,7 @@ public sealed class Customers
+     /// profiles can take closer to one minute or longer, especially during network incidents and outages.
+     /// </para>
+     /// </remarks>
+-    public Task<ListCustomersResponse> ListCustomers(ListCustomersOperationRequest request,
++    public Task<ListCustomersResponse> ListCustomers(ListCustomersRequest request,
+         RequestOptions? requestOptions = null,
+         CancellationToken cancellationToken = default) =>
+         _rawClient.Execute(
+diff --git a/src/Square/Api/Events.cs b/src/Square/Api/Events.cs
+new file mode 100644
+index 0000000..991cd8e
+--- /dev/null
++++ b/src/Square/Api/Events.cs
+@@ -0,0 +1,134 @@
++using System;
++using System.Net.Http;
++using System.Threading;
++using System.Threading.Tasks;
++using Square.Core;
++using Square.Core.ErrorResponse;
++using Square.Core.Exceptions;
++using Square.Core.Models;
++using Square.Core.Request;
++using Square.Core.Response;
++using Square.Models;
++using Square.Requests.Events;
++
++namespace Square.Api;
++
++public sealed class Events
++{
++    private readonly RawClient _rawClient;
++    private readonly Server _server;
++    private readonly AuthSchemes _auth;
++
++    internal Events(RawClient rawClient, Server server, AuthSchemes auth)
++    {
++        _rawClient = rawClient;
++        _server = server;
++        _auth = auth;
++    }
++
++    /// <summary>
++    /// DisableEvents
++    /// </summary>
++    /// <param name="requestOptions">Per-request options, such as an overriding log level for this call</param>
++    /// <param name="cancellationToken">Cancellation token</param>
++    /// <returns>A <see cref="Task{TResult}"/> of <see cref="DisableEventsResponse"/> instance.</returns>
++    /// <exception cref="ApiException{TError}"> of <see cref="RawError"/> when the server returns an error response.</exception>
++    /// <remarks>
++    /// Disables events to prevent them from being searchable.
++    /// All events are disabled by default. You must enable events to make them searchable.
++    /// Disabling events for a specific time period prevents them from being searchable, even if you re-enable them later.
++    /// </remarks>
++    public Task<DisableEventsResponse> DisableEvents(RequestOptions? requestOptions = null,
++        CancellationToken cancellationToken = default) =>
++        _rawClient.Execute(
++            _server.Default("/v2/events/disable"),
++            [],
++            [],
++            [new HeaderParam("Idempotency-Key", Guid.NewGuid())],
++            HttpMethod.Put,
++            EmptyBody.Instance,
++            JsonResponse.Create<DisableEventsResponse>(),
++            RawErrorResponse.Instance,
++            _auth.BearerAuth,
++            requestOptions,
++            cancellationToken);
++
++    /// <summary>
++    /// EnableEvents
++    /// </summary>
++    /// <param name="requestOptions">Per-request options, such as an overriding log level for this call</param>
++    /// <param name="cancellationToken">Cancellation token</param>
++    /// <returns>A <see cref="Task{TResult}"/> of <see cref="EnableEventsResponse"/> instance.</returns>
++    /// <exception cref="ApiException{TError}"> of <see cref="RawError"/> when the server returns an error response.</exception>
++    /// <remarks>
++    /// Enables events to make them searchable. Only events that occur while in the enabled state are searchable.
++    /// </remarks>
++    public Task<EnableEventsResponse> EnableEvents(RequestOptions? requestOptions = null,
++        CancellationToken cancellationToken = default) =>
++        _rawClient.Execute(
++            _server.Default("/v2/events/enable"),
++            [],
++            [],
++            [new HeaderParam("Idempotency-Key", Guid.NewGuid())],
++            HttpMethod.Put,
++            EmptyBody.Instance,
++            JsonResponse.Create<EnableEventsResponse>(),
++            RawErrorResponse.Instance,
++            _auth.BearerAuth,
++            requestOptions,
++            cancellationToken);
++
++    /// <summary>
++    /// ListEventTypes
++    /// </summary>
++    /// <param name="request">The operation's inputs</param>
++    /// <param name="requestOptions">Per-request options, such as an overriding log level for this call</param>
++    /// <param name="cancellationToken">Cancellation token</param>
++    /// <returns>A <see cref="Task{TResult}"/> of <see cref="ListEventTypesResponse"/> instance.</returns>
++    /// <exception cref="ApiException{TError}"> of <see cref="RawError"/> when the server returns an error response.</exception>
++    /// <remarks>
++    /// Lists all event types that you can subscribe to as webhooks or query using the Events API.
++    /// </remarks>
++    public Task<ListEventTypesResponse> ListEventTypes(ListEventTypesRequest request,
++        RequestOptions? requestOptions = null,
++        CancellationToken cancellationToken = default) =>
++        _rawClient.Execute(
++            _server.Default("/v2/events/types"),
++            [],
++            [new Param("api_version", request.ApiVersion)],
++            [],
++            HttpMethod.Get,
++            EmptyBody.Instance,
++            JsonResponse.Create<ListEventTypesResponse>(),
++            RawErrorResponse.Instance,
++            _auth.BearerAuth,
++            requestOptions,
++            cancellationToken);
++
++    /// <summary>
++    /// SearchEvents
++    /// </summary>
++    /// <param name="request">The operation's inputs</param>
++    /// <param name="requestOptions">Per-request options, such as an overriding log level for this call</param>
++    /// <param name="cancellationToken">Cancellation token</param>
++    /// <returns>A <see cref="Task{TResult}"/> of <see cref="SearchEventsResponse"/> instance.</returns>
++    /// <exception cref="ApiException{TError}"> of <see cref="RawError"/> when the server returns an error response.</exception>
++    /// <remarks>
++    /// Search for Square API events that occur within a 28-day timeframe.
++    /// </remarks>
++    public Task<SearchEventsResponse> SearchEvents(SearchEventsOperationRequest request,
++        RequestOptions? requestOptions = null,
++        CancellationToken cancellationToken = default) =>
++        _rawClient.Execute(
++            _server.Default("/v2/events"),
++            [],
++            [],
++            [new HeaderParam("Idempotency-Key", Guid.NewGuid())],
++            HttpMethod.Post,
++            JsonRequest.Create(request.Body),
++            JsonResponse.Create<SearchEventsResponse>(),
++            RawErrorResponse.Instance,
++            _auth.BearerAuth,
++            requestOptions,
++            cancellationToken);
++}
+diff --git a/src/Square/Api/Inventory.cs b/src/Square/Api/Inventory.cs
+index 2758f77..894b9ed 100644
+--- a/src/Square/Api/Inventory.cs
++++ b/src/Square/Api/Inventory.cs
+@@ -133,6 +133,60 @@ public sealed class Inventory
+             requestOptions,
+             cancellationToken);
+ 
++    /// <summary>
++    /// CreateInventoryAdjustmentReason
++    /// </summary>
++    /// <param name="request">The operation's inputs</param>
++    /// <param name="requestOptions">Per-request options, such as an overriding log level for this call</param>
++    /// <param name="cancellationToken">Cancellation token</param>
++    /// <returns>A <see cref="Task{TResult}"/> of <see cref="CreateInventoryAdjustmentReasonResponse"/> instance.</returns>
++    /// <exception cref="ApiException{TError}"> of <see cref="RawError"/> when the server returns an error response.</exception>
++    /// <remarks>
++    /// Creates a custom inventory adjustment reason.
++    /// </remarks>
++    public Task<CreateInventoryAdjustmentReasonResponse> CreateInventoryAdjustmentReason(CreateInventoryAdjustmentReasonOperationRequest request,
++        RequestOptions? requestOptions = null,
++        CancellationToken cancellationToken = default) =>
++        _rawClient.Execute(
++            _server.Default("/v2/inventory/adjustment-reasons/create"),
++            [],
++            [],
++            [new HeaderParam("Idempotency-Key", Guid.NewGuid())],
++            HttpMethod.Post,
++            JsonRequest.Create(request.Body),
++            JsonResponse.Create<CreateInventoryAdjustmentReasonResponse>(),
++            RawErrorResponse.Instance,
++            _auth.BearerAuth,
++            requestOptions,
++            cancellationToken);
++
++    /// <summary>
++    /// DeleteInventoryAdjustmentReason
++    /// </summary>
++    /// <param name="request">The operation's inputs</param>
++    /// <param name="requestOptions">Per-request options, such as an overriding log level for this call</param>
++    /// <param name="cancellationToken">Cancellation token</param>
++    /// <returns>A <see cref="Task{TResult}"/> of <see cref="DeleteInventoryAdjustmentReasonResponse"/> instance.</returns>
++    /// <exception cref="ApiException{TError}"> of <see cref="RawError"/> when the server returns an error response.</exception>
++    /// <remarks>
++    /// Soft deletes a custom inventory adjustment reason.
++    /// </remarks>
++    public Task<DeleteInventoryAdjustmentReasonResponse> DeleteInventoryAdjustmentReason(DeleteInventoryAdjustmentReasonOperationRequest request,
++        RequestOptions? requestOptions = null,
++        CancellationToken cancellationToken = default) =>
++        _rawClient.Execute(
++            _server.Default("/v2/inventory/adjustment-reasons/delete"),
++            [],
++            [],
++            [new HeaderParam("Idempotency-Key", Guid.NewGuid())],
++            HttpMethod.Post,
++            JsonRequest.Create(request.Body),
++            JsonResponse.Create<DeleteInventoryAdjustmentReasonResponse>(),
++            RawErrorResponse.Instance,
++            _auth.BearerAuth,
++            requestOptions,
++            cancellationToken);
++
+     /// <summary>
+     /// DeprecatedBatchChangeInventory
+     /// </summary>
+@@ -273,6 +327,64 @@ public sealed class Inventory
+             requestOptions,
+             cancellationToken);
+ 
++    /// <summary>
++    /// ListInventoryAdjustmentReasons
++    /// </summary>
++    /// <param name="request">The operation's inputs</param>
++    /// <param name="requestOptions">Per-request options, such as an overriding log level for this call</param>
++    /// <param name="cancellationToken">Cancellation token</param>
++    /// <returns>A <see cref="Task{TResult}"/> of <see cref="ListInventoryAdjustmentReasonsResponse"/> instance.</returns>
++    /// <exception cref="ApiException{TError}"> of <see cref="RawError"/> when the server returns an error response.</exception>
++    /// <remarks>
++    /// Returns the standard and custom inventory adjustment reasons available
++    /// to the seller.
++    /// </remarks>
++    public Task<ListInventoryAdjustmentReasonsResponse> ListInventoryAdjustmentReasons(ListInventoryAdjustmentReasonsRequest request,
++        RequestOptions? requestOptions = null,
++        CancellationToken cancellationToken = default) =>
++        _rawClient.Execute(
++            _server.Default("/v2/inventory/adjustment-reasons"),
++            [],
++            [
++                new Param("include_deleted", request.IncludeDeleted),
++                new Param("include_system_codes", request.IncludeSystemCodes),
++            ],
++            [],
++            HttpMethod.Get,
++            EmptyBody.Instance,
++            JsonResponse.Create<ListInventoryAdjustmentReasonsResponse>(),
++            RawErrorResponse.Instance,
++            _auth.BearerAuth,
++            requestOptions,
++            cancellationToken);
++
++    /// <summary>
++    /// RestoreInventoryAdjustmentReason
++    /// </summary>
++    /// <param name="request">The operation's inputs</param>
++    /// <param name="requestOptions">Per-request options, such as an overriding log level for this call</param>
++    /// <param name="cancellationToken">Cancellation token</param>
++    /// <returns>A <see cref="Task{TResult}"/> of <see cref="RestoreInventoryAdjustmentReasonResponse"/> instance.</returns>
++    /// <exception cref="ApiException{TError}"> of <see cref="RawError"/> when the server returns an error response.</exception>
++    /// <remarks>
++    /// Restores a soft-deleted custom inventory adjustment reason.
++    /// </remarks>
++    public Task<RestoreInventoryAdjustmentReasonResponse> RestoreInventoryAdjustmentReason(RestoreInventoryAdjustmentReasonOperationRequest request,
++        RequestOptions? requestOptions = null,
++        CancellationToken cancellationToken = default) =>
++        _rawClient.Execute(
++            _server.Default("/v2/inventory/adjustment-reasons/restore"),
++            [],
++            [],
++            [new HeaderParam("Idempotency-Key", Guid.NewGuid())],
++            HttpMethod.Post,
++            JsonRequest.Create(request.Body),
++            JsonResponse.Create<RestoreInventoryAdjustmentReasonResponse>(),
++            RawErrorResponse.Instance,
++            _auth.BearerAuth,
++            requestOptions,
++            cancellationToken);
++
+     /// <summary>
+     /// RetrieveInventoryAdjustment
+     /// </summary>
+@@ -301,6 +413,34 @@ public sealed class Inventory
+             requestOptions,
+             cancellationToken);
+ 
++    /// <summary>
++    /// RetrieveInventoryAdjustmentReason
++    /// </summary>
++    /// <param name="request">The operation's inputs</param>
++    /// <param name="requestOptions">Per-request options, such as an overriding log level for this call</param>
++    /// <param name="cancellationToken">Cancellation token</param>
++    /// <returns>A <see cref="Task{TResult}"/> of <see cref="RetrieveInventoryAdjustmentReasonResponse"/> instance.</returns>
++    /// <exception cref="ApiException{TError}"> of <see cref="RawError"/> when the server returns an error response.</exception>
++    /// <remarks>
++    /// Returns the inventory adjustment reason identified by the provided
++    /// <c>reason_id</c>. Deleted custom reasons can be retrieved by ID.
++    /// </remarks>
++    public Task<RetrieveInventoryAdjustmentReasonResponse> RetrieveInventoryAdjustmentReason(RetrieveInventoryAdjustmentReasonOperationRequest request,
++        RequestOptions? requestOptions = null,
++        CancellationToken cancellationToken = default) =>
++        _rawClient.Execute(
++            _server.Default("/v2/inventory/adjustment-reasons/retrieve"),
++            [],
++            [],
++            [new HeaderParam("Idempotency-Key", Guid.NewGuid())],
++            HttpMethod.Post,
++            JsonRequest.Create(request.Body),
++            JsonResponse.Create<RetrieveInventoryAdjustmentReasonResponse>(),
++            RawErrorResponse.Instance,
++            _auth.BearerAuth,
++            requestOptions,
++            cancellationToken);
++
+     /// <summary>
+     /// RetrieveInventoryChanges
+     /// </summary>
+@@ -327,7 +467,7 @@ public sealed class Inventory
+     /// sophisticated queries, use a batch endpoint.
+     /// </para>
+     /// </remarks>
+-    public Task<RetrieveInventoryChangesResponse> RetrieveInventoryChanges(RetrieveInventoryChangesOperationRequest request,
++    public Task<RetrieveInventoryChangesResponse> RetrieveInventoryChanges(RetrieveInventoryChangesRequest request,
+         RequestOptions? requestOptions = null,
+         CancellationToken cancellationToken = default) =>
+         _rawClient.Execute(
+@@ -353,11 +493,11 @@ public sealed class Inventory
+     /// <exception cref="ApiException{TError}"> of <see cref="RawError"/> when the server returns an error response.</exception>
+     /// <remarks>
+     /// Retrieves the current calculated stock count for a given
+-    /// <see href="https://developer.squareup.com/reference/square_2024-04-17/objects/CatalogObject">CatalogObject</see> at a given set of
+-    /// <see href="https://developer.squareup.com/reference/square_2024-04-17/objects/Location">Location</see>s. Responses are paginated and unsorted.
++    /// <see href="entity:CatalogObject">CatalogObject</see> at a given set of
++    /// <see href="entity:Location">Location</see>s. Responses are paginated and unsorted.
+     /// For more sophisticated queries, use a batch endpoint.
+     /// </remarks>
+-    public Task<RetrieveInventoryCountResponse> RetrieveInventoryCount(RetrieveInventoryCountOperationRequest request,
++    public Task<RetrieveInventoryCountResponse> RetrieveInventoryCount(RetrieveInventoryCountRequest request,
+         RequestOptions? requestOptions = null,
+         CancellationToken cancellationToken = default) =>
+         _rawClient.Execute(
+@@ -407,23 +547,53 @@ public sealed class Inventory
+     /// <param name="request">The operation's inputs</param>
+     /// <param name="requestOptions">Per-request options, such as an overriding log level for this call</param>
+     /// <param name="cancellationToken">Cancellation token</param>
+-    /// <returns>A <see cref="Task{TResult}"/> of <see cref="RetrieveInventoryTransferResponse"/> instance.</returns>
++    /// <returns>A <see cref="Task{TResult}"/> of <see cref="UpdateInventoryAdjustmentResponse"/> instance.</returns>
+     /// <exception cref="ApiException{TError}"> of <see cref="RawError"/> when the server returns an error response.</exception>
+     /// <remarks>
+-    /// Returns the <see href="https://developer.squareup.com/reference/square_2024-04-17/objects/InventoryTransfer">InventoryTransfer</see> object
+-    /// with the provided <c>transfer_id</c>.
++    /// Applies an update to the provided adjustment.
++    /// <para>
++    /// On success: returns the newly updated adjustment.
++    /// On failure: returns a list of related errors.
++    /// </para>
+     /// </remarks>
+-    public Task<RetrieveInventoryTransferResponse> RetrieveInventoryTransfer(RetrieveInventoryTransferRequest request,
++    public Task<UpdateInventoryAdjustmentResponse> UpdateInventoryAdjustment(UpdateInventoryAdjustmentOperationRequest request,
+         RequestOptions? requestOptions = null,
+         CancellationToken cancellationToken = default) =>
+         _rawClient.Execute(
+-            _server.Default("/v2/inventory/transfers/{transfer_id}"),
+-            [new TemplateParam("transfer_id", request.TransferId)],
++            _server.Default("/v2/inventory/adjustments/update"),
+             [],
+             [],
+-            HttpMethod.Get,
+-            EmptyBody.Instance,
+-            JsonResponse.Create<RetrieveInventoryTransferResponse>(),
++            [new HeaderParam("Idempotency-Key", Guid.NewGuid())],
++            HttpMethod.Put,
++            JsonRequest.Create(request.Body),
++            JsonResponse.Create<UpdateInventoryAdjustmentResponse>(),
++            RawErrorResponse.Instance,
++            _auth.BearerAuth,
++            requestOptions,
++            cancellationToken);
++
++    /// <summary>
++    /// UpdateInventoryAdjustmentReason
++    /// </summary>
++    /// <param name="request">The operation's inputs</param>
++    /// <param name="requestOptions">Per-request options, such as an overriding log level for this call</param>
++    /// <param name="cancellationToken">Cancellation token</param>
++    /// <returns>A <see cref="Task{TResult}"/> of <see cref="UpdateInventoryAdjustmentReasonResponse"/> instance.</returns>
++    /// <exception cref="ApiException{TError}"> of <see cref="RawError"/> when the server returns an error response.</exception>
++    /// <remarks>
++    /// Updates a custom inventory adjustment reason.
++    /// </remarks>
++    public Task<UpdateInventoryAdjustmentReasonResponse> UpdateInventoryAdjustmentReason(UpdateInventoryAdjustmentReasonOperationRequest request,
++        RequestOptions? requestOptions = null,
++        CancellationToken cancellationToken = default) =>
++        _rawClient.Execute(
++            _server.Default("/v2/inventory/adjustment-reasons/update"),
++            [],
++            [],
++            [new HeaderParam("Idempotency-Key", Guid.NewGuid())],
++            HttpMethod.Put,
++            JsonRequest.Create(request.Body),
++            JsonResponse.Create<UpdateInventoryAdjustmentReasonResponse>(),
+             RawErrorResponse.Instance,
+             _auth.BearerAuth,
+             requestOptions,
+diff --git a/src/Square/Api/OAuth.cs b/src/Square/Api/OAuth.cs
+index 582befb..923f1f7 100644
+--- a/src/Square/Api/OAuth.cs
++++ b/src/Square/Api/OAuth.cs
+@@ -152,7 +157,7 @@ public sealed class OAuth
+             JsonRequest.Create(request.Body),
+             JsonResponse.Create<RevokeTokenResponse>(),
+             RawErrorResponse.Instance,
+-            _auth.Oauth2ClientSecret,
++            _auth.BearerAuth,
+             requestOptions,
+             cancellationToken);
+ }
+diff --git a/src/Square/Api/Payments.cs b/src/Square/Api/Payments.cs
+index 089f667..b992c08 100644
+--- a/src/Square/Api/Payments.cs
++++ b/src/Square/Api/Payments.cs
+@@ -204,7 +204,7 @@ public sealed class Payments
+     /// The maximum results per page is 100.
+     /// </para>
+     /// </remarks>
+-    public Task<ListPaymentsResponse> ListPayments(ListPaymentsOperationRequest request,
++    public Task<ListPaymentsResponse> ListPayments(ListPaymentsRequest request,
+         RequestOptions? requestOptions = null,
+         CancellationToken cancellationToken = default) =>
+         _rawClient.Execute(
+@@ -220,6 +220,12 @@ public sealed class Payments
+                 new Param("last_4", request.Last4),
+                 new Param("card_brand", request.CardBrand),
+                 new Param("limit", request.Limit),
++                new Param("is_offline_payment", request.IsOfflinePayment),
++                new Param("offline_begin_time", request.OfflineBeginTime),
++                new Param("offline_end_time", request.OfflineEndTime),
++                new Param("updated_at_begin_time", request.UpdatedAtBeginTime),
++                new Param("updated_at_end_time", request.UpdatedAtEndTime),
++                new Param("sort_field", request.SortField),
+             ],
+             [],
+             HttpMethod.Get,
+diff --git a/src/Square/Api/Refunds.cs b/src/Square/Api/Refunds.cs
+index dc3ec81..b7c2a3b 100644
+--- a/src/Square/Api/Refunds.cs
++++ b/src/Square/Api/Refunds.cs
+@@ -71,7 +71,7 @@ public sealed class Refunds
+     /// The maximum results per page is 100.
+     /// </para>
+     /// </remarks>
+-    public Task<ListPaymentRefundsResponse> ListPaymentRefunds(ListPaymentRefundsOperationRequest request,
++    public Task<ListPaymentRefundsResponse> ListPaymentRefunds(ListPaymentRefundsRequest request,
+         RequestOptions? requestOptions = null,
+         CancellationToken cancellationToken = default) =>
+         _rawClient.Execute(
+@@ -86,6 +86,9 @@ public sealed class Refunds
+                 new Param("status", request.Status),
+                 new Param("source_type", request.SourceType),
+                 new Param("limit", request.Limit),
++                new Param("updated_at_begin_time", request.UpdatedAtBeginTime),
++                new Param("updated_at_end_time", request.UpdatedAtEndTime),
++                new Param("sort_field", request.SortField),
+             ],
+             [],
+             HttpMethod.Get,
+diff --git a/src/Square/Api/Transactions.cs b/src/Square/Api/Transactions.cs
+index 1d885ea..6278127 100644
+--- a/src/Square/Api/Transactions.cs
++++ b/src/Square/Api/Transactions.cs
+@@ -1,4 +1,3 @@
+-using System;
+ using System.Net.Http;
+ using System.Threading;
+ using System.Threading.Tasks;
+@@ -26,42 +25,6 @@ public sealed class Transactions
+         _auth = auth;
+     }
+ 
+-    /// <summary>
+-    /// CaptureTransaction
+-    /// </summary>
+-    /// <param name="request">The operation's inputs</param>
+-    /// <param name="requestOptions">Per-request options, such as an overriding log level for this call</param>
+-    /// <param name="cancellationToken">Cancellation token</param>
+-    /// <returns>A <see cref="Task{TResult}"/> of <see cref="CaptureTransactionResponse"/> instance.</returns>
+-    /// <exception cref="ApiException{TError}"> of <see cref="RawError"/> when the server returns an error response.</exception>
+-    /// <remarks>
+-    /// Captures a transaction that was created with the <see href="https://developer.squareup.com/reference/square_2024-04-17/transactions-api/charge">Charge</see>
+-    /// endpoint with a <c>delay_capture</c> value of <c>true</c>.
+-    /// <para>
+-    ///
+-    /// See <see href="https://developer.squareup.com/docs/payments/transactions/overview#delayed-capture">Delayed capture transactions</see>
+-    /// for more information.
+-    /// </para>
+-    /// </remarks>
+-    public Task<CaptureTransactionResponse> CaptureTransaction(CaptureTransactionRequest request,
+-        RequestOptions? requestOptions = null,
+-        CancellationToken cancellationToken = default) =>
+-        _rawClient.Execute(
+-            _server.Default("/v2/locations/{location_id}/transactions/{transaction_id}/capture"),
+-            [
+-                new TemplateParam("location_id", request.LocationId),
+-                new TemplateParam("transaction_id", request.TransactionId),
+-            ],
+-            [],
+-            [new HeaderParam("Idempotency-Key", Guid.NewGuid())],
+-            HttpMethod.Post,
+-            EmptyBody.Instance,
+-            JsonResponse.Create<CaptureTransactionResponse>(),
+-            RawErrorResponse.Instance,
+-            _auth.BearerAuth,
+-            requestOptions,
+-            cancellationToken);
+-
+     /// <summary>
+     /// ListTransactions
+     /// </summary>
+@@ -80,7 +43,7 @@ public sealed class Transactions
+     /// Max results per <see href="https://developer.squareup.com/docs/working-with-apis/pagination">page</see>: 50
+     /// </para>
+     /// </remarks>
+-    public Task<ListTransactionsResponse> ListTransactions(ListTransactionsOperationRequest request,
++    public Task<ListTransactionsResponse> ListTransactions(ListTransactionsRequest request,
+         RequestOptions? requestOptions = null,
+         CancellationToken cancellationToken = default) =>
+         _rawClient.Execute(
+@@ -130,40 +93,4 @@ public sealed class Transactions
+             _auth.BearerAuth,
+             requestOptions,
+             cancellationToken);
+-
+-    /// <summary>
+-    /// VoidTransaction
+-    /// </summary>
+-    /// <param name="request">The operation's inputs</param>
+-    /// <param name="requestOptions">Per-request options, such as an overriding log level for this call</param>
+-    /// <param name="cancellationToken">Cancellation token</param>
+-    /// <returns>A <see cref="Task{TResult}"/> of <see cref="VoidTransactionResponse"/> instance.</returns>
+-    /// <exception cref="ApiException{TError}"> of <see cref="RawError"/> when the server returns an error response.</exception>
+-    /// <remarks>
+-    /// Cancels a transaction that was created with the <see href="https://developer.squareup.com/reference/square_2024-04-17/transactions-api/charge">Charge</see>
+-    /// endpoint with a <c>delay_capture</c> value of <c>true</c>.
+-    /// <para>
+-    ///
+-    /// See <see href="https://developer.squareup.com/docs/payments/transactions/overview#delayed-capture">Delayed capture transactions</see>
+-    /// for more information.
+-    /// </para>
+-    /// </remarks>
+-    public Task<VoidTransactionResponse> VoidTransaction(VoidTransactionRequest request,
+-        RequestOptions? requestOptions = null,
+-        CancellationToken cancellationToken = default) =>
+-        _rawClient.Execute(
+-            _server.Default("/v2/locations/{location_id}/transactions/{transaction_id}/void"),
+-            [
+-                new TemplateParam("location_id", request.LocationId),
+-                new TemplateParam("transaction_id", request.TransactionId),
+-            ],
+-            [],
+-            [new HeaderParam("Idempotency-Key", Guid.NewGuid())],
+-            HttpMethod.Post,
+-            EmptyBody.Instance,
+-            JsonResponse.Create<VoidTransactionResponse>(),
+-            RawErrorResponse.Instance,
+-            _auth.BearerAuth,
+-            requestOptions,
+-            cancellationToken);
+ }
+diff --git a/src/Square/Models/Address.cs b/src/Square/Models/Address.cs
+index 9f6463d..093d101 100644
+--- a/src/Square/Models/Address.cs
++++ b/src/Square/Models/Address.cs
+@@ -1,5 +1,6 @@
+ using System.Text.Json.Serialization;
+ using Square.Core.Models;
++using Square.Models.Enums;
+ 
+ namespace Square.Models;
+ 
+@@ -100,7 +102,7 @@ public record Address
+     /// </summary>
+     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+     [JsonPropertyName("country")]
+-    public string? Country { get; init; }
++    public Country? Country { get; init; }
+ 
+     /// <summary>
+     /// Optional first name when it's representing recipient.
+diff --git a/src/Square/Models/BatchDeleteCatalogObjectsRequest.cs b/src/Square/Models/BatchDeleteCatalogObjectsRequest.cs
+index 7ce3e18..395c4a4 100644
+--- a/src/Square/Models/BatchDeleteCatalogObjectsRequest.cs
++++ b/src/Square/Models/BatchDeleteCatalogObjectsRequest.cs
+@@ -11,9 +11,8 @@ public record BatchDeleteCatalogObjectsRequest
+     /// in the graph that depend on that object will be deleted as well (for example, deleting a
+     /// CatalogItem will delete its CatalogItemVariation.
+     /// </summary>
+-    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+     [JsonPropertyName("object_ids")]
+-    public IReadOnlyList<string>? ObjectIds { get; init; }
++    public required IReadOnlyList<string> ObjectIds { get; init; }
+ 
+     [JsonExtensionData]
+     public AdditionalProperties AdditionalProperties { get; init; } = [];
+diff --git a/src/Square/Models/BatchRetrieveInventoryCountsRequest.cs b/src/Square/Models/BatchRetrieveInventoryCountsRequest.cs
+index 3783914..042e345 100644
+--- a/src/Square/Models/BatchRetrieveInventoryCountsRequest.cs
++++ b/src/Square/Models/BatchRetrieveInventoryCountsRequest.cs
+@@ -2,6 +2,7 @@ using System.Collections.Generic;
+ using System.Text.Json.Serialization;
+ using Square.Core.Models;
+ using Square.Core.Validation.Attributes;
++using Square.Models.Enums;
+ 
+ namespace Square.Models;
+ 
+@@ -50,10 +51,10 @@ public record BatchRetrieveInventoryCountsRequest
+     /// </summary>
+     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+     [JsonPropertyName("states")]
+-    public IReadOnlyList<string>? States { get; init; }
++    public IReadOnlyList<InventoryState>? States { get; init; }
+ 
+     /// <summary>
+-    /// The number of <see href="https://developer.squareup.com/reference/square_2024-04-17/objects/InventoryCount">records</see> to return.
++    /// The number of <see href="entity:InventoryCount">records</see> to return.
+     /// </summary>
+     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+     [JsonPropertyName("limit")]
+diff --git a/src/Square/Models/CaptureTransactionResponse.cs b/src/Square/Models/CaptureTransactionResponse.cs
+deleted file mode 100644
+index 989273f..0000000
+--- a/src/Square/Models/CaptureTransactionResponse.cs
++++ /dev/null
+@@ -1,22 +0,0 @@
+-using System.Collections.Generic;
+-using System.Text.Json.Serialization;
+-using Square.Core.Models;
+-
+-namespace Square.Models;
+-
+-/// <summary>
+-/// Defines the fields that are included in the response body of
+-/// a request to the <see href="https://developer.squareup.com/reference/square_2024-04-17/transactions-api/capture-transaction">CaptureTransaction</see> endpoint.
+-/// </summary>
+-public record CaptureTransactionResponse
+-{
+-    /// <summary>
+-    /// Any errors that occurred during the request.
+-    /// </summary>
+-    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+-    [JsonPropertyName("errors")]
+-    public IReadOnlyList<Error>? Errors { get; init; }
+-
+-    [JsonExtensionData]
+-    public AdditionalProperties AdditionalProperties { get; init; } = [];
+-}
+diff --git a/src/Square/Models/Card.cs b/src/Square/Models/Card.cs
+index 887454d..9d3a321 100644
+--- a/src/Square/Models/Card.cs
++++ b/src/Square/Models/Card.cs
+@@ -1,6 +1,7 @@
+ using System.ComponentModel.DataAnnotations;
+ using System.Text.Json.Serialization;
+ using Square.Core.Models;
++using Square.Models.Enums;
+ 
+ namespace Square.Models;
+ 
+@@ -23,7 +24,7 @@ public record Card
+     /// </summary>
+     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+     [JsonPropertyName("card_brand")]
+-    public string? CardBrand { get; init; }
++    public CardBrand? CardBrand { get; init; }
+ 
+     /// <summary>
+     /// The last 4 digits of the card number.
+@@ -110,15 +110,14 @@ public record Card
+     /// </summary>
+     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+     [JsonPropertyName("card_type")]
+-    public string? CardType { get; init; }
++    public CardType? CardType { get; init; }
+ 
+     /// <summary>
+-    /// Indicates whether the Card is prepaid or not.
+-    /// The Card object includes this field only in response to Payments API calls.
++    /// Indicates a card's prepaid type, such as <c>NOT_PREPAID</c> or <c>PREPAID</c>.
+     /// </summary>
+     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+     [JsonPropertyName("prepaid_type")]
+-    public string? PrepaidType { get; init; }
++    public CardPrepaidType? PrepaidType { get; init; }
+ 
+     /// <summary>
+     /// The first six digits of the card number, known as the Bank Identification Number (BIN). Only the Payments API
+@@ -144,7 +142,47 @@ public record Card
+     /// </summary>
+     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+     [JsonPropertyName("card_co_brand")]
+-    public string? CardCoBrand { get; init; }
++    public CardCoBrand? CardCoBrand { get; init; }
++
++    /// <summary>
++    /// Indicates the type of issuer alert for a <see href="entity:Card">card on file</see>.
++    /// </summary>
++    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
++    [JsonPropertyName("issuer_alert")]
++    public CardIssuerAlert? IssuerAlert { get; init; }
++
++    /// <summary>
++    /// The timestamp of when the current issuer alert was received and processed, in
++    /// RFC 3339 format.
++    /// <para>
++    /// This field is present only if there's an active issuer alert.
++    /// </para>
++    /// </summary>
++    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
++    [JsonPropertyName("issuer_alert_at")]
++    public string? IssuerAlertAt { get; init; }
++
++    /// <summary>
++    /// Indicates whether the card is linked to a Health Savings Account (HSA) or Flexible
++    /// Spending Account (FSA), based on the card BIN.
++    /// </summary>
++    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
++    [JsonPropertyName("hsa_fsa")]
++    public bool? HsaFsa { get; init; }
++
++    /// <summary>
++    /// Timestamp for when the card object was created on Square’s servers. In RFC 3339 format, e.g., "2016-09-04T23:59:33.123Z".
++    /// </summary>
++    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
++    [JsonPropertyName("created_at")]
++    public string? CreatedAt { get; init; }
++
++    /// <summary>
++    /// Timestamp for when the card object was disabled on Square’s servers. In RFC 3339 format, e.g., "2016-09-04T23:59:33.123Z".
++    /// </summary>
++    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
++    [JsonPropertyName("disabled_at")]
++    public string? DisabledAt { get; init; }
+ 
+     [JsonExtensionData]
+     public AdditionalProperties AdditionalProperties { get; init; } = [];
+diff --git a/src/Square/Models/CatalogItem.cs b/src/Square/Models/CatalogItem.cs
+index 184aa17..f2db3a8 100644
+--- a/src/Square/Models/CatalogItem.cs
++++ b/src/Square/Models/CatalogItem.cs
+@@ -2,6 +2,7 @@ using System.Collections.Generic;
+ using System.ComponentModel.DataAnnotations;
+ using System.Text.Json.Serialization;
+ using Square.Core.Models;
++using Square.Models.Enums;
+ 
+ namespace Square.Models;
+ 
+@@ -49,27 +50,6 @@ public record CatalogItem
+     [JsonPropertyName("label_color")]
+     public string? LabelColor { get; init; }
+ 
+-    /// <summary>
+-    /// If <c>true</c>, the item can be added to shipping orders from the merchant's online store.
+-    /// </summary>
+-    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+-    [JsonPropertyName("available_online")]
+-    public bool? AvailableOnline { get; init; }
+-
+-    /// <summary>
+-    /// If <c>true</c>, the item can be added to pickup orders from the merchant's online store.
+-    /// </summary>
+-    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+-    [JsonPropertyName("available_for_pickup")]
+-    public bool? AvailableForPickup { get; init; }
+-
+-    /// <summary>
+-    /// If <c>true</c>, the item can be added to electronically fulfilled orders from the merchant's online store.
+-    /// </summary>
+-    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+-    [JsonPropertyName("available_electronically")]
+-    public bool? AvailableElectronically { get; init; }
+-
+     /// <summary>
+     /// The ID of the item's category, if any. Deprecated since 2023-12-13. Use <c>CatalogItem.categories</c>, instead.
+     /// </summary>
+@@ -113,7 +89,7 @@ public record CatalogItem
+     /// </summary>
+     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+     [JsonPropertyName("product_type")]
+-    public string? ProductType { get; init; }
++    public CatalogItemProductType? ProductType { get; init; }
+ 
+     /// <summary>
+     /// If <c>false</c>, the Square Point of Sale app will present the <c>CatalogItem</c>'s
+@@ -247,6 +225,52 @@ public record CatalogItem
+     [JsonPropertyName("reporting_category")]
+     public CatalogObjectCategory? ReportingCategory { get; init; }
+ 
++    /// <summary>
++    /// Indicates whether the item is taxable (<c>true</c>) or non-taxable (<c>false</c>). Default is <c>true</c>.
++    /// </summary>
++    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
++    [JsonPropertyName("is_taxable")]
++    public bool? IsTaxable { get; init; }
++
++    /// <summary>
++    /// Deprecated. A URI pointing to a published e-commerce product page for the Item.
++    /// </summary>
++    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
++    [JsonPropertyName("ecom_uri")]
++    public string? EcomUri { get; init; }
++
++    /// <summary>
++    /// Deprecated. A comma-separated list of encoded URIs pointing to a set of published e-commerce images for the Item.
++    /// </summary>
++    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
++    [JsonPropertyName("ecom_image_uris")]
++    public IReadOnlyList<string>? EcomImageUris { get; init; }
++
++    /// <summary>
++    /// Indicates whether this item is alcoholic (<c>true</c>) or not (<c>false</c>).
++    /// </summary>
++    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
++    [JsonPropertyName("is_alcoholic")]
++    public bool? IsAlcoholic { get; init; }
++
++    /// <summary>
++    /// The override to a product name to display to users
++    /// </summary>
++    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
++    [JsonPropertyName("buyer_facing_name")]
++    [MaxLength(512)]
++    public string? BuyerFacingName { get; init; }
++
++    /// <summary>
++    /// (Optional) Name that the restaurant wants to display to their kitchen workers
++    /// instead of the customer-facing name.
++    /// e.g., customer name might be "Big John's Mega Burger" and the
++    /// kitchen name is "12oz beef burger"
++    /// </summary>
++    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
++    [JsonPropertyName("kitchen_name")]
++    public string? KitchenName { get; init; }
++
+     [JsonExtensionData]
+     public AdditionalProperties AdditionalProperties { get; init; } = [];
+ }
+diff --git a/src/Square/Models/CatalogItemVariation.cs b/src/Square/Models/CatalogItemVariation.cs
+index 2bbeac9..98c3c0e 100644
+--- a/src/Square/Models/CatalogItemVariation.cs
++++ b/src/Square/Models/CatalogItemVariation.cs
+@@ -2,6 +2,7 @@ using System.Collections.Generic;
+ using System.ComponentModel.DataAnnotations;
+ using System.Text.Json.Serialization;
+ using Square.Core.Models;
++using Square.Models.Enums;
+ 
+ namespace Square.Models;
+ 
+@@ -74,7 +74,7 @@ public record CatalogItemVariation
+     /// </summary>
+     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+     [JsonPropertyName("pricing_type")]
+-    public string? PricingType { get; init; }
++    public CatalogPricingType? PricingType { get; init; }
+ 
+     /// <summary>
+     /// Represents an amount of money. <c>Money</c> fields can be signed or unsigned.
+@@ -108,7 +109,7 @@ public record CatalogItemVariation
+     /// </summary>
+     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+     [JsonPropertyName("inventory_alert_type")]
+-    public string? InventoryAlertType { get; init; }
++    public InventoryAlertType? InventoryAlertType { get; init; }
+ 
+     /// <summary>
+     /// If the inventory quantity for the variation is less than or equal to this value and <c>inventory_alert_type</c>
+@@ -207,6 +208,25 @@ public record CatalogItemVariation
+     [JsonPropertyName("stockable_conversion")]
+     public CatalogStockConversion? StockableConversion { get; init; }
+ 
++    /// <summary>
++    /// (Optional) Name that the restaurant wants to display to their kitchen workers
++    /// instead of the customer-facing name.
++    /// e.g., customer name might be "Mega-Jumbo Triplesized" and the
++    /// kitchen name is "Large container"
++    /// </summary>
++    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
++    [JsonPropertyName("kitchen_name")]
++    public string? KitchenName { get; init; }
++
++    /// <summary>
++    /// Details of the vendor this product is purchased from.
++    /// This field can be set only if the seller has an active subscription
++    /// to either Square for Retail Premium or Square for Restaurants Premium.
++    /// </summary>
++    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
++    [JsonPropertyName("vendor_information")]
++    public IReadOnlyList<CatalogItemVariationVendorInformation>? VendorInformation { get; init; }
++
+     [JsonExtensionData]
+     public AdditionalProperties AdditionalProperties { get; init; } = [];
+ }
+diff --git a/src/Square/Models/CatalogObject.cs b/src/Square/Models/CatalogObject.cs
+index f6fcc92..16ed87e 100644
+--- a/src/Square/Models/CatalogObject.cs
++++ b/src/Square/Models/CatalogObject.cs
+@@ -2,6 +2,7 @@ using System.Collections.Generic;
+ using System.ComponentModel.DataAnnotations;
+ using System.Text.Json.Serialization;
+ using Square.Core.Models;
++using Square.Models.Enums;
+ 
+ namespace Square.Models;
+ 
+@@ -24,11 +25,11 @@ namespace Square.Models;
+ public record CatalogObject
+ {
+     /// <summary>
+-    /// The type of this object. Each object type has expected
+-    /// properties expressed in a structured format within its corresponding <c>*_data</c> field below.
++    /// Possible types of CatalogObjects returned from the catalog, each
++    /// containing type-specific properties in the <c>*_data</c> field corresponding to the specified object type.
+     /// </summary>
+     [JsonPropertyName("type")]
+-    public required string Type { get; init; }
++    public required CatalogObjectType Type { get; init; }
+ 
+     /// <summary>
+     /// An identifier to reference this object in the catalog. When a new <c>CatalogObject</c>
+diff --git a/src/Square/Models/CreatePaymentRequest.cs b/src/Square/Models/CreatePaymentRequest.cs
+index e9cb45a..9fb1fa8 100644
+--- a/src/Square/Models/CreatePaymentRequest.cs
++++ b/src/Square/Models/CreatePaymentRequest.cs
+@@ -1,3 +1,4 @@
++using System.Collections.Generic;
+ using System.ComponentModel.DataAnnotations;
+ using System.Text.Json.Serialization;
+ using Square.Core.Models;
+@@ -269,6 +270,35 @@ public record CreatePaymentRequest
+     [JsonPropertyName("customer_details")]
+     public CustomerDetails? CustomerDetails { get; init; }
+ 
++    /// <summary>
++    /// Details specific to offline payments.
++    /// </summary>
++    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
++    [JsonPropertyName("offline_payment_details")]
++    public OfflinePaymentDetails? OfflinePaymentDetails { get; init; }
++
++    /// <summary>
++    /// The buyer's phone number.
++    /// Must follow the following format:
++    /// 1. A leading + symbol (followed by a country code)
++    /// 2. The phone number can contain spaces and the special characters <c>(</c> , <c>)</c> , <c>-</c> , and <c>.</c>.
++    /// Alphabetical characters aren't allowed.
++    /// 3. The phone number must contain between 9 and 16 digits.
++    /// </summary>
++    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
++    [JsonPropertyName("buyer_phone_number")]
++    public string? BuyerPhoneNumber { get; init; }
++
++    /// <summary>
++    /// Details pertaining to recipients of the application fee. The sum of the amounts in the
++    /// app_fee_allocations must equal the app_fee_money amount, if present. If populated, an
++    /// allocation must be present for every party that expects to receive a portion of the application
++    /// fee, including the application developer.
++    /// </summary>
++    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
++    [JsonPropertyName("app_fee_allocations")]
++    public IReadOnlyList<object>? AppFeeAllocations { get; init; }
++
+     [JsonExtensionData]
+     public AdditionalProperties AdditionalProperties { get; init; } = [];
+ }
+diff --git a/src/Square/Models/CustomAttribute.cs b/src/Square/Models/CustomAttribute.cs
+index 8801072..076ab8d 100644
+--- a/src/Square/Models/CustomAttribute.cs
++++ b/src/Square/Models/CustomAttribute.cs
+@@ -1,6 +1,7 @@
+ using System.ComponentModel.DataAnnotations;
+ using System.Text.Json.Serialization;
+ using Square.Core.Models;
++using Square.Models.Enums;
+ 
+ namespace Square.Models;
+ 
+@@ -57,7 +61,7 @@ public record CustomAttribute
+     /// </summary>
+     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+     [JsonPropertyName("visibility")]
+-    public string? Visibility { get; init; }
++    public CustomAttributeDefinitionVisibility? Visibility { get; init; }
+ 
+     /// <summary>
+     /// Represents a definition for custom attribute values. A custom attribute definition
+diff --git a/src/Square/Models/CustomAttributeDefinition.cs b/src/Square/Models/CustomAttributeDefinition.cs
+index 67f351d..b8fa3e8 100644
+--- a/src/Square/Models/CustomAttributeDefinition.cs
++++ b/src/Square/Models/CustomAttributeDefinition.cs
+@@ -1,6 +1,7 @@
+ using System.ComponentModel.DataAnnotations;
+ using System.Text.Json.Serialization;
+ using Square.Core.Models;
++using Square.Models.Enums;
+ 
+ namespace Square.Models;
+ 
+@@ -69,7 +72,7 @@ public record CustomAttributeDefinition
+     /// </summary>
+     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+     [JsonPropertyName("visibility")]
+-    public string? Visibility { get; init; }
++    public CustomAttributeDefinitionVisibility? Visibility { get; init; }
+ 
+     /// <summary>
+     /// Read only. The current version of the custom attribute definition.
+diff --git a/src/Square/Models/Customer.cs b/src/Square/Models/Customer.cs
+index f1f8dab..3c97e9f 100644
+--- a/src/Square/Models/Customer.cs
++++ b/src/Square/Models/Customer.cs
+@@ -1,6 +1,7 @@
+ using System.Collections.Generic;
+ using System.Text.Json.Serialization;
+ using Square.Core.Models;
++using Square.Models.Enums;
+ 
+ namespace Square.Models;
+ 
+@@ -34,18 +35,6 @@ public record Customer
+     [JsonPropertyName("updated_at")]
+     public string? UpdatedAt { get; init; }
+ 
+-    /// <summary>
+-    /// Payment details of the credit, debit, and gift cards stored on file for the customer profile.
+-    /// <para>
+-    /// DEPRECATED at version 2021-06-16. Replaced by calling <see href="https://developer.squareup.com/reference/square_2024-04-17/cards-api/list-cards">ListCards</see> (for credit and debit cards on file)
+-    /// or <see href="https://developer.squareup.com/reference/square_2024-04-17/gift-cards-api/list-gift-cards">ListGiftCards</see> (for gift cards on file) and including the <c>customer_id</c> query parameter.
+-    /// For more information, see <see href="https://developer.squareup.com/docs/customers-api/what-it-does#migrate-customer-cards">Migration notes</see>.
+-    /// </para>
+-    /// </summary>
+-    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+-    [JsonPropertyName("cards")]
+-    public IReadOnlyList<Card>? Cards { get; init; }
+-
+     /// <summary>
+     /// The given name (that is, the first name) associated with the customer profile.
+     /// </summary>
+@@ -131,10 +120,10 @@ public record Customer
+     /// </summary>
+     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+     [JsonPropertyName("creation_source")]
+-    public string? CreationSource { get; init; }
++    public CustomerCreationSource? CreationSource { get; init; }
+ 
+     /// <summary>
+-    /// The IDs of <see href="https://developer.squareup.com/reference/square_2024-04-17/objects/CustomerGroup">customer groups</see> the customer belongs to.
++    /// The IDs of <see href="entity:CustomerGroup">customer groups</see> the customer belongs to.
+     /// </summary>
+     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+     [JsonPropertyName("group_ids")]
+@@ -159,7 +149,7 @@ public record Customer
+     /// </summary>
+     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+     [JsonPropertyName("tax_ids")]
+-    public TaxIds? TaxIds { get; init; }
++    public CustomerTaxIds? TaxIds { get; init; }
+ 
+     [JsonExtensionData]
+     public AdditionalProperties AdditionalProperties { get; init; } = [];
+diff --git a/src/Square/Models/Enums/CardBrand.cs b/src/Square/Models/Enums/CardBrand.cs
+index 1d92042..9d944c2 100644
+--- a/src/Square/Models/Enums/CardBrand.cs
++++ b/src/Square/Models/Enums/CardBrand.cs
+@@ -42,6 +42,14 @@ public sealed record CardBrand : OpenStringEnum<CardBrand>
+ 
+     public static readonly CardBrand Ebt = new("EBT");
+ 
++    public static readonly CardBrand Quicpay = new("QUICPAY");
++
++    public static readonly CardBrand Id = new("ID");
++
++    public static readonly CardBrand TransportationIc = new("TRANSPORTATION_IC");
++
++    public static readonly CardBrand Carnet = new("CARNET");
++
+     public TResult Match<TResult>(Func<TResult> onOtherBrand,
+         Func<TResult> onVisa,
+         Func<TResult> onMastercard,
+@@ -56,6 +64,10 @@ public sealed record CardBrand : OpenStringEnum<CardBrand>
+         Func<TResult> onEftpos,
+         Func<TResult> onFelica,
+         Func<TResult> onEbt,
++        Func<TResult> onQuicpay,
++        Func<TResult> onId,
++        Func<TResult> onTransportationIc,
++        Func<TResult> onCarnet,
+         Func<string, TResult> otherwise) =>
+         this switch
+         {
+@@ -73,6 +85,10 @@ public sealed record CardBrand : OpenStringEnum<CardBrand>
+             _ when this == Eftpos => onEftpos(),
+             _ when this == Felica => onFelica(),
+             _ when this == Ebt => onEbt(),
++            _ when this == Quicpay => onQuicpay(),
++            _ when this == Id => onId(),
++            _ when this == TransportationIc => onTransportationIc(),
++            _ when this == Carnet => onCarnet(),
+             _ => otherwise(Value)
+         };
+ 
+@@ -90,6 +106,10 @@ public sealed record CardBrand : OpenStringEnum<CardBrand>
+         Action onEftpos,
+         Action onFelica,
+         Action onEbt,
++        Action onQuicpay,
++        Action onId,
++        Action onTransportationIc,
++        Action onCarnet,
+         Action<string> otherwise)
+     {
+         if (this == OtherBrand) onOtherBrand();
+@@ -106,6 +126,10 @@ public sealed record CardBrand : OpenStringEnum<CardBrand>
+         else if (this == Eftpos) onEftpos();
+         else if (this == Felica) onFelica();
+         else if (this == Ebt) onEbt();
++        else if (this == Quicpay) onQuicpay();
++        else if (this == Id) onId();
++        else if (this == TransportationIc) onTransportationIc();
++        else if (this == Carnet) onCarnet();
+         else otherwise(Value);
+     }
+ }
+diff --git a/src/Square/Models/Enums/Currency.cs b/src/Square/Models/Enums/Currency.cs
+index 5948035..ae7efa5 100644
+--- a/src/Square/Models/Enums/Currency.cs
++++ b/src/Square/Models/Enums/Currency.cs
+@@ -680,6 +680,11 @@ public sealed record Currency : OpenStringEnum<Currency>
+     /// </summary>
+     public static readonly Currency Sll = new("SLL");
+ 
++    /// <summary>
++    /// Sierra Leonean second leone
++    /// </summary>
++    public static readonly Currency Sle = new("SLE");
++
+     /// <summary>
+     /// Somali shilling
+     /// </summary>
+@@ -1058,6 +1063,7 @@ public sealed record Currency : OpenStringEnum<Currency>
+         Func<TResult> onSgd,
+         Func<TResult> onShp,
+         Func<TResult> onSll,
++        Func<TResult> onSle,
+         Func<TResult> onSos,
+         Func<TResult> onSrd,
+         Func<TResult> onSsp,
+@@ -1243,6 +1249,7 @@ public sealed record Currency : OpenStringEnum<Currency>
+             _ when this == Sgd => onSgd(),
+             _ when this == Shp => onShp(),
+             _ when this == Sll => onSll(),
++            _ when this == Sle => onSle(),
+             _ when this == Sos => onSos(),
+             _ when this == Srd => onSrd(),
+             _ when this == Ssp => onSsp(),
+@@ -1428,6 +1435,7 @@ public sealed record Currency : OpenStringEnum<Currency>
+         Action onSgd,
+         Action onShp,
+         Action onSll,
++        Action onSle,
+         Action onSos,
+         Action onSrd,
+         Action onSsp,
+@@ -1612,6 +1620,7 @@ public sealed record Currency : OpenStringEnum<Currency>
+         else if (this == Sgd) onSgd();
+         else if (this == Shp) onShp();
+         else if (this == Sll) onSll();
++        else if (this == Sle) onSle();
+         else if (this == Sos) onSos();
+         else if (this == Srd) onSrd();
+         else if (this == Ssp) onSsp();
+diff --git a/src/Square/Models/Enums/ErrorCode.cs b/src/Square/Models/Enums/ErrorCode.cs
+index 35935e4..581d6c7 100644
+--- a/src/Square/Models/Enums/ErrorCode.cs
++++ b/src/Square/Models/Enums/ErrorCode.cs
+@@ -468,6 +468,11 @@ public sealed record ErrorCode : OpenStringEnum<ErrorCode>
+     /// </summary>
+     public static readonly ErrorCode CardNotSupported = new("CARD_NOT_SUPPORTED");
+ 
++    /// <summary>
++    /// The Square Card Reader declined the payment for an unknown reason.
++    /// </summary>
++    public static readonly ErrorCode ReaderDeclined = new("READER_DECLINED");
++
+     /// <summary>
+     /// The card issuer declined the request because the PIN is invalid.
+     /// </summary>
+@@ -559,6 +565,11 @@ public sealed record ErrorCode : OpenStringEnum<ErrorCode>
+     /// </summary>
+     public static readonly ErrorCode AmountTooHigh = new("AMOUNT_TOO_HIGH");
+ 
++    /// <summary>
++    /// The requested payment amount is too low for the provided payment source.
++    /// </summary>
++    public static readonly ErrorCode AmountTooLow = new("AMOUNT_TOO_LOW");
++
+     /// <summary>
+     /// The API request references an unsupported instrument type.
+     /// </summary>
+@@ -580,6 +590,16 @@ public sealed record ErrorCode : OpenStringEnum<ErrorCode>
+     /// </summary>
+     public static readonly ErrorCode PaymentNotRefundable = new("PAYMENT_NOT_REFUNDABLE");
+ 
++    /// <summary>
++    /// The payment is not refundable because it has been disputed.
++    /// </summary>
++    public static readonly ErrorCode PaymentNotRefundableDueToDispute = new("PAYMENT_NOT_REFUNDABLE_DUE_TO_DISPUTE");
++
++    /// <summary>
++    /// The payment is not refundable because the payment is approved and needs to be completed first before the refund is issued.
++    /// </summary>
++    public static readonly ErrorCode RefundErrorPaymentNeedsCompletion = new("REFUND_ERROR_PAYMENT_NEEDS_COMPLETION");
++
+     /// <summary>
+     /// Request failed - The card issuer declined the refund.
+     /// </summary>
+@@ -617,6 +637,17 @@ public sealed record ErrorCode : OpenStringEnum<ErrorCode>
+     /// </summary>
+     public static readonly ErrorCode LocationMismatch = new("LOCATION_MISMATCH");
+ 
++    /// <summary>
++    /// The order attempting to be returned is not yet paid and cannot be returned.
++    /// </summary>
++    public static readonly ErrorCode OrderUnpaidNotReturnable = new("ORDER_UNPAID_NOT_RETURNABLE");
++
++    /// <summary>
++    /// Delay capture of a partial payment is not supported.
++    /// </summary>
++    public static readonly ErrorCode PartialPaymentDelayCaptureNotSupported = new(
++        "PARTIAL_PAYMENT_DELAY_CAPTURE_NOT_SUPPORTED");
++
+     /// <summary>
+     /// The provided idempotency key has already been used.
+     /// </summary>
+@@ -692,6 +724,52 @@ public sealed record ErrorCode : OpenStringEnum<ErrorCode>
+     /// </summary>
+     public static readonly ErrorCode PlaidErrorRateLimit = new("PLAID_ERROR_RATE_LIMIT");
+ 
++    /// <summary>
++    /// Plaid error - INVALID_ACCESS_TOKEN: The supplied access token is invalid, expired, or has been revoked by
++    /// the user.
++    /// </summary>
++    public static readonly ErrorCode PlaidErrorInvalidAccessToken = new("PLAID_ERROR_INVALID_ACCESS_TOKEN");
++
++    /// <summary>
++    /// Plaid error - INVALID_ACCOUNT_ID: The supplied account_id is not valid, underlying account might have been
++    /// closed by the Bank or User might have revoked Oauth tokens.
++    /// </summary>
++    public static readonly ErrorCode PlaidErrorInvalidAccountId = new("PLAID_ERROR_INVALID_ACCOUNT_ID");
++
++    /// <summary>
++    /// Plaid error - NO_ACCOUNTS: No open accounts associated with the Item, user may have closed or revoked access
++    /// to their account.
++    /// </summary>
++    public static readonly ErrorCode PlaidErrorNoAccounts = new("PLAID_ERROR_NO_ACCOUNTS");
++
++    /// <summary>
++    /// Plaid error - ITEM_NOT_FOUND: Item requested cannot be found. User may have removed account, had access
++    /// removed, or Plaid deleted in response to a data deletion request from user.
++    /// </summary>
++    public static readonly ErrorCode PlaidErrorItemNotFound = new("PLAID_ERROR_ITEM_NOT_FOUND");
++
++    /// <summary>
++    /// Plaid error - INSUFFICIENT_CREDENTIALS: User abandoned the bank OAuth flow without completing it.
++    /// </summary>
++    public static readonly ErrorCode PlaidErrorInsufficientCredentials = new("PLAID_ERROR_INSUFFICIENT_CREDENTIALS");
++
++    /// <summary>
++    /// Plaid error - ITEM_NOT_SUPPORTED: Plaid is unable to support this user's accounts due to restrictions in place at
++    /// the financial institution.
++    /// </summary>
++    public static readonly ErrorCode PlaidErrorItemNotSupported = new("PLAID_ERROR_ITEM_NOT_SUPPORTED");
++
++    /// <summary>
++    /// Plaid error - PRODUCT_NOT_READY: Plaid hasn't finished obtaining the data needed to fulfill your request
++    /// </summary>
++    public static readonly ErrorCode PlaidErrorProductNotReady = new("PLAID_ERROR_PRODUCT_NOT_READY");
++
++    /// <summary>
++    /// The provided merchant or location is not enabled to accept
++    /// the requested payment source.
++    /// </summary>
++    public static readonly ErrorCode PaymentSourceNotEnabledForTarget = new("PAYMENT_SOURCE_NOT_ENABLED_FOR_TARGET");
++
+     /// <summary>
+     /// The card was declined.
+     /// </summary>
+@@ -748,6 +826,11 @@ public sealed record ErrorCode : OpenStringEnum<ErrorCode>
+     /// </summary>
+     public static readonly ErrorCode UnknownBodyParameter = new("UNKNOWN_BODY_PARAMETER");
+ 
++    /// <summary>
++    /// The cart is not eligible for EBT payment.
++    /// </summary>
++    public static readonly ErrorCode CartIneligibleForEbt = new("CART_INELIGIBLE_FOR_EBT");
++
+     /// <summary>
+     /// Not Found - a general error occurred.
+     /// </summary>
+@@ -911,6 +994,7 @@ public sealed record ErrorCode : OpenStringEnum<ErrorCode>
+         Func<TResult> onPanFailure,
+         Func<TResult> onExpirationFailure,
+         Func<TResult> onCardNotSupported,
++        Func<TResult> onReaderDeclined,
+         Func<TResult> onInvalidPin,
+         Func<TResult> onMissingPin,
+         Func<TResult> onMissingAccountType,
+@@ -928,10 +1012,13 @@ public sealed record ErrorCode : OpenStringEnum<ErrorCode>
+         Func<TResult> onCardTokenExpired,
+         Func<TResult> onCardTokenUsed,
+         Func<TResult> onAmountTooHigh,
++        Func<TResult> onAmountTooLow,
+         Func<TResult> onUnsupportedInstrumentType,
+         Func<TResult> onRefundAmountInvalid,
+         Func<TResult> onRefundAlreadyPending,
+         Func<TResult> onPaymentNotRefundable,
++        Func<TResult> onPaymentNotRefundableDueToDispute,
++        Func<TResult> onRefundErrorPaymentNeedsCompletion,
+         Func<TResult> onRefundDeclined,
+         Func<TResult> onInsufficientPermissionsForRefund,
+         Func<TResult> onInvalidCardData,
+@@ -939,6 +1026,8 @@ public sealed record ErrorCode : OpenStringEnum<ErrorCode>
+         Func<TResult> onSourceExpired,
+         Func<TResult> onUnsupportedLoyaltyRewardTier,
+         Func<TResult> onLocationMismatch,
++        Func<TResult> onOrderUnpaidNotReturnable,
++        Func<TResult> onPartialPaymentDelayCaptureNotSupported,
+         Func<TResult> onIdempotencyKeyReused,
+         Func<TResult> onUnexpectedValue,
+         Func<TResult> onSandboxNotSupported,
+@@ -954,6 +1043,14 @@ public sealed record ErrorCode : OpenStringEnum<ErrorCode>
+         Func<TResult> onPlaidError,
+         Func<TResult> onPlaidErrorItemLoginRequired,
+         Func<TResult> onPlaidErrorRateLimit,
++        Func<TResult> onPlaidErrorInvalidAccessToken,
++        Func<TResult> onPlaidErrorInvalidAccountId,
++        Func<TResult> onPlaidErrorNoAccounts,
++        Func<TResult> onPlaidErrorItemNotFound,
++        Func<TResult> onPlaidErrorInsufficientCredentials,
++        Func<TResult> onPlaidErrorItemNotSupported,
++        Func<TResult> onPlaidErrorProductNotReady,
++        Func<TResult> onPaymentSourceNotEnabledForTarget,
+         Func<TResult> onCardDeclined,
+         Func<TResult> onVerifyCvvFailure,
+         Func<TResult> onVerifyAvsFailure,
+@@ -964,6 +1061,7 @@ public sealed record ErrorCode : OpenStringEnum<ErrorCode>
+         Func<TResult> onAllowablePinTriesExceeded,
+         Func<TResult> onReservationDeclined,
+         Func<TResult> onUnknownBodyParameter,
++        Func<TResult> onCartIneligibleForEbt,
+         Func<TResult> onNotFound,
+         Func<TResult> onApplePaymentProcessingCertificateHashNotFound,
+         Func<TResult> onMethodNotAllowed,
+@@ -1063,6 +1161,7 @@ public sealed record ErrorCode : OpenStringEnum<ErrorCode>
+             _ when this == PanFailure => onPanFailure(),
+             _ when this == ExpirationFailure => onExpirationFailure(),
+             _ when this == CardNotSupported => onCardNotSupported(),
++            _ when this == ReaderDeclined => onReaderDeclined(),
+             _ when this == InvalidPin => onInvalidPin(),
+             _ when this == MissingPin => onMissingPin(),
+             _ when this == MissingAccountType => onMissingAccountType(),
+@@ -1080,10 +1179,13 @@ public sealed record ErrorCode : OpenStringEnum<ErrorCode>
+             _ when this == CardTokenExpired => onCardTokenExpired(),
+             _ when this == CardTokenUsed => onCardTokenUsed(),
+             _ when this == AmountTooHigh => onAmountTooHigh(),
++            _ when this == AmountTooLow => onAmountTooLow(),
+             _ when this == UnsupportedInstrumentType => onUnsupportedInstrumentType(),
+             _ when this == RefundAmountInvalid => onRefundAmountInvalid(),
+             _ when this == RefundAlreadyPending => onRefundAlreadyPending(),
+             _ when this == PaymentNotRefundable => onPaymentNotRefundable(),
++            _ when this == PaymentNotRefundableDueToDispute => onPaymentNotRefundableDueToDispute(),
++            _ when this == RefundErrorPaymentNeedsCompletion => onRefundErrorPaymentNeedsCompletion(),
+             _ when this == RefundDeclined => onRefundDeclined(),
+             _ when this == InsufficientPermissionsForRefund => onInsufficientPermissionsForRefund(),
+             _ when this == InvalidCardData => onInvalidCardData(),
+@@ -1091,6 +1193,8 @@ public sealed record ErrorCode : OpenStringEnum<ErrorCode>
+             _ when this == SourceExpired => onSourceExpired(),
+             _ when this == UnsupportedLoyaltyRewardTier => onUnsupportedLoyaltyRewardTier(),
+             _ when this == LocationMismatch => onLocationMismatch(),
++            _ when this == OrderUnpaidNotReturnable => onOrderUnpaidNotReturnable(),
++            _ when this == PartialPaymentDelayCaptureNotSupported => onPartialPaymentDelayCaptureNotSupported(),
+             _ when this == IdempotencyKeyReused => onIdempotencyKeyReused(),
+             _ when this == UnexpectedValue => onUnexpectedValue(),
+             _ when this == SandboxNotSupported => onSandboxNotSupported(),
+@@ -1106,6 +1210,14 @@ public sealed record ErrorCode : OpenStringEnum<ErrorCode>
+             _ when this == PlaidError => onPlaidError(),
+             _ when this == PlaidErrorItemLoginRequired => onPlaidErrorItemLoginRequired(),
+             _ when this == PlaidErrorRateLimit => onPlaidErrorRateLimit(),
++            _ when this == PlaidErrorInvalidAccessToken => onPlaidErrorInvalidAccessToken(),
++            _ when this == PlaidErrorInvalidAccountId => onPlaidErrorInvalidAccountId(),
++            _ when this == PlaidErrorNoAccounts => onPlaidErrorNoAccounts(),
++            _ when this == PlaidErrorItemNotFound => onPlaidErrorItemNotFound(),
++            _ when this == PlaidErrorInsufficientCredentials => onPlaidErrorInsufficientCredentials(),
++            _ when this == PlaidErrorItemNotSupported => onPlaidErrorItemNotSupported(),
++            _ when this == PlaidErrorProductNotReady => onPlaidErrorProductNotReady(),
++            _ when this == PaymentSourceNotEnabledForTarget => onPaymentSourceNotEnabledForTarget(),
+             _ when this == CardDeclined => onCardDeclined(),
+             _ when this == VerifyCvvFailure => onVerifyCvvFailure(),
+             _ when this == VerifyAvsFailure => onVerifyAvsFailure(),
+@@ -1116,6 +1228,7 @@ public sealed record ErrorCode : OpenStringEnum<ErrorCode>
+             _ when this == AllowablePinTriesExceeded => onAllowablePinTriesExceeded(),
+             _ when this == ReservationDeclined => onReservationDeclined(),
+             _ when this == UnknownBodyParameter => onUnknownBodyParameter(),
++            _ when this == CartIneligibleForEbt => onCartIneligibleForEbt(),
+             _ when this == NotFound => onNotFound(),
+             _ when this ==
+                 ApplePaymentProcessingCertificateHashNotFound => onApplePaymentProcessingCertificateHashNotFound(),
+@@ -1216,6 +1329,7 @@ public sealed record ErrorCode : OpenStringEnum<ErrorCode>
+         Action onPanFailure,
+         Action onExpirationFailure,
+         Action onCardNotSupported,
++        Action onReaderDeclined,
+         Action onInvalidPin,
+         Action onMissingPin,
+         Action onMissingAccountType,
+@@ -1233,10 +1347,13 @@ public sealed record ErrorCode : OpenStringEnum<ErrorCode>
+         Action onCardTokenExpired,
+         Action onCardTokenUsed,
+         Action onAmountTooHigh,
++        Action onAmountTooLow,
+         Action onUnsupportedInstrumentType,
+         Action onRefundAmountInvalid,
+         Action onRefundAlreadyPending,
+         Action onPaymentNotRefundable,
++        Action onPaymentNotRefundableDueToDispute,
++        Action onRefundErrorPaymentNeedsCompletion,
+         Action onRefundDeclined,
+         Action onInsufficientPermissionsForRefund,
+         Action onInvalidCardData,
+@@ -1244,6 +1361,8 @@ public sealed record ErrorCode : OpenStringEnum<ErrorCode>
+         Action onSourceExpired,
+         Action onUnsupportedLoyaltyRewardTier,
+         Action onLocationMismatch,
++        Action onOrderUnpaidNotReturnable,
++        Action onPartialPaymentDelayCaptureNotSupported,
+         Action onIdempotencyKeyReused,
+         Action onUnexpectedValue,
+         Action onSandboxNotSupported,
+@@ -1259,6 +1378,14 @@ public sealed record ErrorCode : OpenStringEnum<ErrorCode>
+         Action onPlaidError,
+         Action onPlaidErrorItemLoginRequired,
+         Action onPlaidErrorRateLimit,
++        Action onPlaidErrorInvalidAccessToken,
++        Action onPlaidErrorInvalidAccountId,
++        Action onPlaidErrorNoAccounts,
++        Action onPlaidErrorItemNotFound,
++        Action onPlaidErrorInsufficientCredentials,
++        Action onPlaidErrorItemNotSupported,
++        Action onPlaidErrorProductNotReady,
++        Action onPaymentSourceNotEnabledForTarget,
+         Action onCardDeclined,
+         Action onVerifyCvvFailure,
+         Action onVerifyAvsFailure,
+@@ -1269,6 +1396,7 @@ public sealed record ErrorCode : OpenStringEnum<ErrorCode>
+         Action onAllowablePinTriesExceeded,
+         Action onReservationDeclined,
+         Action onUnknownBodyParameter,
++        Action onCartIneligibleForEbt,
+         Action onNotFound,
+         Action onApplePaymentProcessingCertificateHashNotFound,
+         Action onMethodNotAllowed,
+@@ -1367,6 +1495,7 @@ public sealed record ErrorCode : OpenStringEnum<ErrorCode>
+         else if (this == PanFailure) onPanFailure();
+         else if (this == ExpirationFailure) onExpirationFailure();
+         else if (this == CardNotSupported) onCardNotSupported();
++        else if (this == ReaderDeclined) onReaderDeclined();
+         else if (this == InvalidPin) onInvalidPin();
+         else if (this == MissingPin) onMissingPin();
+         else if (this == MissingAccountType) onMissingAccountType();
+@@ -1384,10 +1513,13 @@ public sealed record ErrorCode : OpenStringEnum<ErrorCode>
+         else if (this == CardTokenExpired) onCardTokenExpired();
+         else if (this == CardTokenUsed) onCardTokenUsed();
+         else if (this == AmountTooHigh) onAmountTooHigh();
++        else if (this == AmountTooLow) onAmountTooLow();
+         else if (this == UnsupportedInstrumentType) onUnsupportedInstrumentType();
+         else if (this == RefundAmountInvalid) onRefundAmountInvalid();
+         else if (this == RefundAlreadyPending) onRefundAlreadyPending();
+         else if (this == PaymentNotRefundable) onPaymentNotRefundable();
++        else if (this == PaymentNotRefundableDueToDispute) onPaymentNotRefundableDueToDispute();
++        else if (this == RefundErrorPaymentNeedsCompletion) onRefundErrorPaymentNeedsCompletion();
+         else if (this == RefundDeclined) onRefundDeclined();
+         else if (this == InsufficientPermissionsForRefund) onInsufficientPermissionsForRefund();
+         else if (this == InvalidCardData) onInvalidCardData();
+@@ -1395,6 +1527,8 @@ public sealed record ErrorCode : OpenStringEnum<ErrorCode>
+         else if (this == SourceExpired) onSourceExpired();
+         else if (this == UnsupportedLoyaltyRewardTier) onUnsupportedLoyaltyRewardTier();
+         else if (this == LocationMismatch) onLocationMismatch();
++        else if (this == OrderUnpaidNotReturnable) onOrderUnpaidNotReturnable();
++        else if (this == PartialPaymentDelayCaptureNotSupported) onPartialPaymentDelayCaptureNotSupported();
+         else if (this == IdempotencyKeyReused) onIdempotencyKeyReused();
+         else if (this == UnexpectedValue) onUnexpectedValue();
+         else if (this == SandboxNotSupported) onSandboxNotSupported();
+@@ -1410,6 +1544,14 @@ public sealed record ErrorCode : OpenStringEnum<ErrorCode>
+         else if (this == PlaidError) onPlaidError();
+         else if (this == PlaidErrorItemLoginRequired) onPlaidErrorItemLoginRequired();
+         else if (this == PlaidErrorRateLimit) onPlaidErrorRateLimit();
++        else if (this == PlaidErrorInvalidAccessToken) onPlaidErrorInvalidAccessToken();
++        else if (this == PlaidErrorInvalidAccountId) onPlaidErrorInvalidAccountId();
++        else if (this == PlaidErrorNoAccounts) onPlaidErrorNoAccounts();
++        else if (this == PlaidErrorItemNotFound) onPlaidErrorItemNotFound();
++        else if (this == PlaidErrorInsufficientCredentials) onPlaidErrorInsufficientCredentials();
++        else if (this == PlaidErrorItemNotSupported) onPlaidErrorItemNotSupported();
++        else if (this == PlaidErrorProductNotReady) onPlaidErrorProductNotReady();
++        else if (this == PaymentSourceNotEnabledForTarget) onPaymentSourceNotEnabledForTarget();
+         else if (this == CardDeclined) onCardDeclined();
+         else if (this == VerifyCvvFailure) onVerifyCvvFailure();
+         else if (this == VerifyAvsFailure) onVerifyAvsFailure();
+@@ -1420,6 +1562,7 @@ public sealed record ErrorCode : OpenStringEnum<ErrorCode>
+         else if (this == AllowablePinTriesExceeded) onAllowablePinTriesExceeded();
+         else if (this == ReservationDeclined) onReservationDeclined();
+         else if (this == UnknownBodyParameter) onUnknownBodyParameter();
++        else if (this == CartIneligibleForEbt) onCartIneligibleForEbt();
+         else if (this == NotFound) onNotFound();
+         else if (this ==
+             ApplePaymentProcessingCertificateHashNotFound) onApplePaymentProcessingCertificateHashNotFound();
+diff --git a/src/Square/Models/Enums/InventoryChangeType.cs b/src/Square/Models/Enums/InventoryChangeType.cs
+index f0623bf..5642cca 100644
+--- a/src/Square/Models/Enums/InventoryChangeType.cs
++++ b/src/Square/Models/Enums/InventoryChangeType.cs
+@@ -25,28 +25,20 @@ public sealed record InventoryChangeType : OpenStringEnum<InventoryChangeType>
+     /// </summary>
+     public static readonly InventoryChangeType Adjustment = new("ADJUSTMENT");
+ 
+-    /// <summary>
+-    /// The change occurred as part of an inventory transfer.
+-    /// </summary>
+-    public static readonly InventoryChangeType Transfer = new("TRANSFER");
+-
+     public TResult Match<TResult>(Func<TResult> onPhysicalCount,
+         Func<TResult> onAdjustment,
+-        Func<TResult> onTransfer,
+         Func<string, TResult> otherwise) =>
+         this switch
+         {
+             _ when this == PhysicalCount => onPhysicalCount(),
+             _ when this == Adjustment => onAdjustment(),
+-            _ when this == Transfer => onTransfer(),
+             _ => otherwise(Value)
+         };
+ 
+-    public void Match(Action onPhysicalCount, Action onAdjustment, Action onTransfer, Action<string> otherwise)
++    public void Match(Action onPhysicalCount, Action onAdjustment, Action<string> otherwise)
+     {
+         if (this == PhysicalCount) onPhysicalCount();
+         else if (this == Adjustment) onAdjustment();
+-        else if (this == Transfer) onTransfer();
+         else otherwise(Value);
+     }
+ }
+diff --git a/src/Square/Models/Enums/InventoryState.cs b/src/Square/Models/Enums/InventoryState.cs
+index fcbf5b5..771d676 100644
+--- a/src/Square/Models/Enums/InventoryState.cs
++++ b/src/Square/Models/Enums/InventoryState.cs
+@@ -112,6 +112,11 @@ public sealed record InventoryState : OpenStringEnum<InventoryState>
+     /// </summary>
+     public static readonly InventoryState InTransit = new("IN_TRANSIT");
+ 
++    /// <summary>
++    /// The related quantity of items are untracked.
++    /// </summary>
++    public static readonly InventoryState Untracked = new("UNTRACKED");
++
+     public TResult Match<TResult>(Func<TResult> onCustom,
+         Func<TResult> onInStock,
+         Func<TResult> onSold,
+@@ -128,6 +133,7 @@ public sealed record InventoryState : OpenStringEnum<InventoryState>
+         Func<TResult> onDecomposed,
+         Func<TResult> onSupportedByNewerVersion,
+         Func<TResult> onInTransit,
++        Func<TResult> onUntracked,
+         Func<string, TResult> otherwise) =>
+         this switch
+         {
+@@ -147,6 +153,7 @@ public sealed record InventoryState : OpenStringEnum<InventoryState>
+             _ when this == Decomposed => onDecomposed(),
+             _ when this == SupportedByNewerVersion => onSupportedByNewerVersion(),
+             _ when this == InTransit => onInTransit(),
++            _ when this == Untracked => onUntracked(),
+             _ => otherwise(Value)
+         };
+ 
+@@ -166,6 +173,7 @@ public sealed record InventoryState : OpenStringEnum<InventoryState>
+         Action onDecomposed,
+         Action onSupportedByNewerVersion,
+         Action onInTransit,
++        Action onUntracked,
+         Action<string> otherwise)
+     {
+         if (this == Custom) onCustom();
+@@ -184,6 +192,7 @@ public sealed record InventoryState : OpenStringEnum<InventoryState>
+         else if (this == Decomposed) onDecomposed();
+         else if (this == SupportedByNewerVersion) onSupportedByNewerVersion();
+         else if (this == InTransit) onInTransit();
++        else if (this == Untracked) onUntracked();
+         else otherwise(Value);
+     }
+ }
+diff --git a/src/Square/Models/Enums/ReferenceType.cs b/src/Square/Models/Enums/ReferenceType.cs
+new file mode 100644
+index 0000000..dd2a8e4
+--- /dev/null
++++ b/src/Square/Models/Enums/ReferenceType.cs
+@@ -0,0 +1,117 @@
++using System;
++using System.Text.Json.Serialization;
++using Square.Core.Enum;
++
++namespace Square.Models.Enums;
++
++/// <summary>
++/// The type of platform concept a channel can represent.
++/// </summary>
++[JsonConverter(typeof(StringEnumConverter<ReferenceType>))]
++public sealed record ReferenceType : OpenStringEnum<ReferenceType>
++{
++    private ReferenceType(string value) : base(value)
++    {
++    }
++
++    public static readonly ReferenceType UnknownType = new("UNKNOWN_TYPE");
++
++    public static readonly ReferenceType Location = new("LOCATION");
++
++    public static readonly ReferenceType FirstPartyIntegration = new("FIRST_PARTY_INTEGRATION");
++
++    public static readonly ReferenceType OauthApplication = new("OAUTH_APPLICATION");
++
++    public static readonly ReferenceType OnlineSite = new("ONLINE_SITE");
++
++    public static readonly ReferenceType OnlineCheckout = new("ONLINE_CHECKOUT");
++
++    public static readonly ReferenceType Invoice = new("INVOICE");
++
++    public static readonly ReferenceType GiftCard = new("GIFT_CARD");
++
++    public static readonly ReferenceType GiftCardMarketplace = new("GIFT_CARD_MARKETPLACE");
++
++    public static readonly ReferenceType RecurringSubscription = new("RECURRING_SUBSCRIPTION");
++
++    public static readonly ReferenceType OnlineBookingFlow = new("ONLINE_BOOKING_FLOW");
++
++    public static readonly ReferenceType SquareAssistant = new("SQUARE_ASSISTANT");
++
++    public static readonly ReferenceType CashLocal = new("CASH_LOCAL");
++
++    public static readonly ReferenceType PointOfSale = new("POINT_OF_SALE");
++
++    public static readonly ReferenceType Kiosk = new("KIOSK");
++
++    public TResult Match<TResult>(Func<TResult> onUnknownType,
++        Func<TResult> onLocation,
++        Func<TResult> onFirstPartyIntegration,
++        Func<TResult> onOauthApplication,
++        Func<TResult> onOnlineSite,
++        Func<TResult> onOnlineCheckout,
++        Func<TResult> onInvoice,
++        Func<TResult> onGiftCard,
++        Func<TResult> onGiftCardMarketplace,
++        Func<TResult> onRecurringSubscription,
++        Func<TResult> onOnlineBookingFlow,
++        Func<TResult> onSquareAssistant,
++        Func<TResult> onCashLocal,
++        Func<TResult> onPointOfSale,
++        Func<TResult> onKiosk,
++        Func<string, TResult> otherwise) =>
++        this switch
++        {
++            _ when this == UnknownType => onUnknownType(),
++            _ when this == Location => onLocation(),
++            _ when this == FirstPartyIntegration => onFirstPartyIntegration(),
++            _ when this == OauthApplication => onOauthApplication(),
++            _ when this == OnlineSite => onOnlineSite(),
++            _ when this == OnlineCheckout => onOnlineCheckout(),
++            _ when this == Invoice => onInvoice(),
++            _ when this == GiftCard => onGiftCard(),
++            _ when this == GiftCardMarketplace => onGiftCardMarketplace(),
++            _ when this == RecurringSubscription => onRecurringSubscription(),
++            _ when this == OnlineBookingFlow => onOnlineBookingFlow(),
++            _ when this == SquareAssistant => onSquareAssistant(),
++            _ when this == CashLocal => onCashLocal(),
++            _ when this == PointOfSale => onPointOfSale(),
++            _ when this == Kiosk => onKiosk(),
++            _ => otherwise(Value)
++        };
++
++    public void Match(Action onUnknownType,
++        Action onLocation,
++        Action onFirstPartyIntegration,
++        Action onOauthApplication,
++        Action onOnlineSite,
++        Action onOnlineCheckout,
++        Action onInvoice,
++        Action onGiftCard,
++        Action onGiftCardMarketplace,
++        Action onRecurringSubscription,
++        Action onOnlineBookingFlow,
++        Action onSquareAssistant,
++        Action onCashLocal,
++        Action onPointOfSale,
++        Action onKiosk,
++        Action<string> otherwise)
++    {
++        if (this == UnknownType) onUnknownType();
++        else if (this == Location) onLocation();
++        else if (this == FirstPartyIntegration) onFirstPartyIntegration();
++        else if (this == OauthApplication) onOauthApplication();
++        else if (this == OnlineSite) onOnlineSite();
++        else if (this == OnlineCheckout) onOnlineCheckout();
++        else if (this == Invoice) onInvoice();
++        else if (this == GiftCard) onGiftCard();
++        else if (this == GiftCardMarketplace) onGiftCardMarketplace();
++        else if (this == RecurringSubscription) onRecurringSubscription();
++        else if (this == OnlineBookingFlow) onOnlineBookingFlow();
++        else if (this == SquareAssistant) onSquareAssistant();
++        else if (this == CashLocal) onCashLocal();
++        else if (this == PointOfSale) onPointOfSale();
++        else if (this == Kiosk) onKiosk();
++        else otherwise(Value);
++    }
++}
+diff --git a/src/Square/Models/Error.cs b/src/Square/Models/Error.cs
+index 95cbff1..243aa67 100644
+--- a/src/Square/Models/Error.cs
++++ b/src/Square/Models/Error.cs
+@@ -1,5 +1,6 @@
+ using System.Text.Json.Serialization;
+ using Square.Core.Models;
++using Square.Models.Enums;
+ 
+ namespace Square.Models;
+ 
+@@ -12,16 +13,18 @@ namespace Square.Models;
+ public record Error
+ {
+     /// <summary>
+-    /// The high-level category for the error.
++    /// Indicates which high-level category of error has occurred during a
++    /// request to the Connect API.
+     /// </summary>
+     [JsonPropertyName("category")]
+-    public required string Category { get; init; }
++    public required ErrorCategory Category { get; init; }
+ 
+     /// <summary>
+-    /// The specific code of the error.
++    /// Indicates the specific error that occurred during a request to a
++    /// Square API.
+     /// </summary>
+     [JsonPropertyName("code")]
+-    public required string Code { get; init; }
++    public required ErrorCode Code { get; init; }
+ 
+     /// <summary>
+     /// A human-readable description of the error for debugging purposes.
+diff --git a/src/Square/Models/InventoryAdjustment.cs b/src/Square/Models/InventoryAdjustment.cs
+index f46e689..9c18f97 100644
+--- a/src/Square/Models/InventoryAdjustment.cs
++++ b/src/Square/Models/InventoryAdjustment.cs
+@@ -1,6 +1,7 @@
+ using System.ComponentModel.DataAnnotations;
+ using System.Text.Json.Serialization;
+ using Square.Core.Models;
++using Square.Models.Enums;
+ 
+ namespace Square.Models;
+ 
+@@ -35,24 +35,14 @@ public record InventoryAdjustment
+     /// </summary>
+     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+     [JsonPropertyName("from_state")]
+-    public string? FromState { get; init; }
++    public InventoryState? FromState { get; init; }
+ 
+     /// <summary>
+-    /// The <see href="https://developer.squareup.com/reference/square_2024-04-17/enums/InventoryState">inventory state</see> of the related quantity
+-    /// of items after the adjustment.
++    /// Indicates the state of a tracked item quantity in the lifecycle of goods.
+     /// </summary>
+     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+     [JsonPropertyName("to_state")]
+-    public string? ToState { get; init; }
+-
+-    /// <summary>
+-    /// The Square-generated ID of the <see href="https://developer.squareup.com/reference/square_2024-04-17/objects/Location">Location</see> where the related
+-    /// quantity of items is being tracked.
+-    /// </summary>
+-    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+-    [JsonPropertyName("location_id")]
+-    [MaxLength(100)]
+-    public string? LocationId { get; init; }
++    public InventoryState? ToState { get; init; }
+ 
+     /// <summary>
+     /// The Square-generated ID of the
+@@ -184,6 +174,61 @@ public record InventoryAdjustment
+     [JsonPropertyName("adjustment_group")]
+     public InventoryAdjustmentGroup? AdjustmentGroup { get; init; }
+ 
++    /// <summary>
++    /// The Square-generated ID of the <see href="entity:Location">Location</see> where the related
++    /// quantity of items is being tracked before the adjustment.
++    /// </summary>
++    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
++    [JsonPropertyName("from_location_id")]
++    [MaxLength(100)]
++    public string? FromLocationId { get; init; }
++
++    /// <summary>
++    /// The Square-generated ID of the <see href="entity:Location">Location</see> where the related
++    /// quantity of items is being tracked after the adjustment.
++    /// </summary>
++    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
++    [JsonPropertyName("to_location_id")]
++    [MaxLength(100)]
++    public string? ToLocationId { get; init; }
++
++    /// <summary>
++    /// Represents an amount of money. <c>Money</c> fields can be signed or unsigned.
++    /// Fields that do not explicitly define whether they are signed or unsigned are
++    /// considered unsigned and can only hold positive amounts. For signed fields, the
++    /// sign of the value indicates the purpose of the money transfer. See
++    /// <see href="https://developer.squareup.com/docs/build-basics/working-with-monetary-amounts">Working with Monetary Amounts</see>
++    /// for more information.
++    /// </summary>
++    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
++    [JsonPropertyName("cost_money")]
++    public Money? CostMoney { get; init; }
++
++    /// <summary>
++    /// The Square-generated ID of the Vendor from which the merchant purchased this product.
++    /// This field is only applicable for stock receive adjustments that introduce stock into the system (from_state is NONE or UNLINKED_RETURN).
++    /// This field will only accept writes if the merchant has an active subscription for either Retail Plus, Restaurants Plus, or Restaurants Premium.
++    /// </summary>
++    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
++    [JsonPropertyName("vendor_id")]
++    [MaxLength(100)]
++    public string? VendorId { get; init; }
++
++    /// <summary>
++    /// The Square-generated ID of the InventoryPhysicalCount (recount) that generated this adjustment, if applicable.
++    /// The quantity of an adjustment generated by a physical count cannot be edited.
++    /// </summary>
++    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
++    [JsonPropertyName("physical_count_id")]
++    public string? PhysicalCountId { get; init; }
++
++    /// <summary>
++    /// Identifies a standard or custom inventory adjustment reason.
++    /// </summary>
++    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
++    [JsonPropertyName("reason_id")]
++    public InventoryAdjustmentReasonId? ReasonId { get; init; }
++
+     [JsonExtensionData]
+     public AdditionalProperties AdditionalProperties { get; init; } = [];
+ }
+diff --git a/src/Square/Models/InventoryChange.cs b/src/Square/Models/InventoryChange.cs
+index bb5a886..c619437 100644
+--- a/src/Square/Models/InventoryChange.cs
++++ b/src/Square/Models/InventoryChange.cs
+@@ -1,5 +1,6 @@
+ using System.Text.Json.Serialization;
+ using Square.Core.Models;
++using Square.Models.Enums;
+ 
+ namespace Square.Models;
+ 
+@@ -16,7 +16,7 @@ public record InventoryChange
+     /// </summary>
+     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+     [JsonPropertyName("type")]
+-    public string? Type { get; init; }
++    public InventoryChangeType? Type { get; init; }
+ 
+     /// <summary>
+     /// Represents the quantity of an item variation that is physically present
+@@ -36,14 +36,6 @@ public record InventoryChange
+     [JsonPropertyName("adjustment")]
+     public InventoryAdjustment? Adjustment { get; init; }
+ 
+-    /// <summary>
+-    /// Represents the transfer of a quantity of product inventory at a
+-    /// particular time from one location to another.
+-    /// </summary>
+-    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+-    [JsonPropertyName("transfer")]
+-    public InventoryTransfer? Transfer { get; init; }
+-
+     /// <summary>
+     /// Represents the unit used to measure a <c>CatalogItemVariation</c> and
+     /// specifies the precision for decimal quantities.
+diff --git a/src/Square/Models/InventoryCount.cs b/src/Square/Models/InventoryCount.cs
+index c4ed850..b19c22f 100644
+--- a/src/Square/Models/InventoryCount.cs
++++ b/src/Square/Models/InventoryCount.cs
+@@ -1,6 +1,7 @@
+ using System.ComponentModel.DataAnnotations;
+ using System.Text.Json.Serialization;
+ using Square.Core.Models;
++using Square.Models.Enums;
+ 
+ namespace Square.Models;
+ 
+@@ -38,10 +39,10 @@ public record InventoryCount
+     /// </summary>
+     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+     [JsonPropertyName("state")]
+-    public string? State { get; init; }
++    public InventoryState? State { get; init; }
+ 
+     /// <summary>
+-    /// The Square-generated ID of the <see href="https://developer.squareup.com/reference/square_2024-04-17/objects/Location">Location</see> where the related
++    /// The Square-generated ID of the <see href="entity:Location">Location</see> where the related
+     /// quantity of items is being tracked.
+     /// </summary>
+     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+diff --git a/src/Square/Models/InventoryTransfer.cs b/src/Square/Models/InventoryTransfer.cs
+deleted file mode 100644
+index cfe920e..0000000
+--- a/src/Square/Models/InventoryTransfer.cs
++++ /dev/null
+@@ -1,134 +0,0 @@
+-using System.ComponentModel.DataAnnotations;
+-using System.Text.Json.Serialization;
+-using Square.Core.Models;
+-
+-namespace Square.Models;
+-
+-/// <summary>
+-/// Represents the transfer of a quantity of product inventory at a
+-/// particular time from one location to another.
+-/// </summary>
+-public record InventoryTransfer
+-{
+-    /// <summary>
+-    /// A unique ID generated by Square for the
+-    /// <c>InventoryTransfer</c>.
+-    /// </summary>
+-    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+-    [JsonPropertyName("id")]
+-    [MaxLength(100)]
+-    public string? Id { get; init; }
+-
+-    /// <summary>
+-    /// An optional ID provided by the application to tie the
+-    /// <c>InventoryTransfer</c> to an external system.
+-    /// </summary>
+-    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+-    [JsonPropertyName("reference_id")]
+-    [MaxLength(255)]
+-    public string? ReferenceId { get; init; }
+-
+-    /// <summary>
+-    /// The <see href="https://developer.squareup.com/reference/square_2024-04-17/enums/InventoryState">inventory state</see> for the quantity of
+-    /// items being transferred.
+-    /// </summary>
+-    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+-    [JsonPropertyName("state")]
+-    public string? State { get; init; }
+-
+-    /// <summary>
+-    /// The Square-generated ID of the <see href="https://developer.squareup.com/reference/square_2024-04-17/objects/Location">Location</see> where the related
+-    /// quantity of items was tracked before the transfer.
+-    /// </summary>
+-    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+-    [JsonPropertyName("from_location_id")]
+-    [MaxLength(100)]
+-    public string? FromLocationId { get; init; }
+-
+-    /// <summary>
+-    /// The Square-generated ID of the <see href="https://developer.squareup.com/reference/square_2024-04-17/objects/Location">Location</see> where the related
+-    /// quantity of items was tracked after the transfer.
+-    /// </summary>
+-    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+-    [JsonPropertyName("to_location_id")]
+-    [MaxLength(100)]
+-    public string? ToLocationId { get; init; }
+-
+-    /// <summary>
+-    /// The Square-generated ID of the
+-    /// <see href="https://developer.squareup.com/reference/square_2024-04-17/objects/CatalogObject">CatalogObject</see> being tracked.
+-    /// </summary>
+-    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+-    [JsonPropertyName("catalog_object_id")]
+-    [MaxLength(100)]
+-    public string? CatalogObjectId { get; init; }
+-
+-    /// <summary>
+-    /// The <see href="https://developer.squareup.com/reference/square_2024-04-17/enums/CatalogObjectType">type</see> of the <see href="https://developer.squareup.com/reference/square_2024-04-17/objects/CatalogObject">CatalogObject</see> being tracked.
+-    /// <para>
+-    /// The Inventory API supports setting and reading the <c>"catalog_object_type": "ITEM_VARIATION"</c> field value.
+-    /// In addition, it can also read the <c>"catalog_object_type": "ITEM"</c> field value that is set by the Square Restaurants app.
+-    /// </para>
+-    /// </summary>
+-    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+-    [JsonPropertyName("catalog_object_type")]
+-    [MaxLength(14)]
+-    public string? CatalogObjectType { get; init; }
+-
+-    /// <summary>
+-    /// The number of items affected by the transfer as a decimal string.
+-    /// Can support up to 5 digits after the decimal point.
+-    /// </summary>
+-    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+-    [JsonPropertyName("quantity")]
+-    [MaxLength(26)]
+-    public string? Quantity { get; init; }
+-
+-    /// <summary>
+-    /// A client-generated RFC 3339-formatted timestamp that indicates when
+-    /// the transfer took place. For write actions, the <c>occurred_at</c> timestamp
+-    /// cannot be older than 24 hours or in the future relative to the time of the
+-    /// request.
+-    /// </summary>
+-    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+-    [JsonPropertyName("occurred_at")]
+-    [MaxLength(34)]
+-    public string? OccurredAt { get; init; }
+-
+-    /// <summary>
+-    /// An RFC 3339-formatted timestamp that indicates when Square
+-    /// received the transfer request.
+-    /// </summary>
+-    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+-    [JsonPropertyName("created_at")]
+-    [MaxLength(34)]
+-    public string? CreatedAt { get; init; }
+-
+-    /// <summary>
+-    /// Represents information about the application used to generate a change.
+-    /// </summary>
+-    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+-    [JsonPropertyName("source")]
+-    public SourceApplication? Source { get; init; }
+-
+-    /// <summary>
+-    /// The Square-generated ID of the <see href="https://developer.squareup.com/reference/square_2024-04-17/objects/Employee">Employee</see> responsible for the
+-    /// inventory transfer.
+-    /// </summary>
+-    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+-    [JsonPropertyName("employee_id")]
+-    [MaxLength(100)]
+-    public string? EmployeeId { get; init; }
+-
+-    /// <summary>
+-    /// The Square-generated ID of the <see href="https://developer.squareup.com/reference/square_2024-04-17/objects/TeamMember">Team Member</see> responsible for the
+-    /// inventory transfer.
+-    /// </summary>
+-    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+-    [JsonPropertyName("team_member_id")]
+-    [MaxLength(100)]
+-    public string? TeamMemberId { get; init; }
+-
+-    [JsonExtensionData]
+-    public AdditionalProperties AdditionalProperties { get; init; } = [];
+-}
+diff --git a/src/Square/Models/Location.cs b/src/Square/Models/Location.cs
+index 4ad8084..0d614ce 100644
+--- a/src/Square/Models/Location.cs
++++ b/src/Square/Models/Location.cs
+@@ -2,6 +2,7 @@ using System.Collections.Generic;
+ using System.ComponentModel.DataAnnotations;
+ using System.Text.Json.Serialization;
+ using Square.Core.Models;
++using Square.Models.Enums;
+ 
+ namespace Square.Models;
+ 
+@@ -51,14 +53,14 @@ public record Location
+     /// </summary>
+     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+     [JsonPropertyName("capabilities")]
+-    public IReadOnlyList<string>? Capabilities { get; init; }
++    public IReadOnlyList<LocationCapability>? Capabilities { get; init; }
+ 
+     /// <summary>
+-    /// The status of the location.
++    /// A location's status.
+     /// </summary>
+     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+     [JsonPropertyName("status")]
+-    public string? Status { get; init; }
++    public LocationStatus? Status { get; init; }
+ 
+     /// <summary>
+     /// The time when the location was created, in RFC 3339 format.
+@@ -85,7 +85,7 @@ public record Location
+     /// </summary>
+     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+     [JsonPropertyName("country")]
+-    public string? Country { get; init; }
++    public Country? Country { get; init; }
+ 
+     /// <summary>
+     /// The language associated with the location, in
+@@ -104,7 +103,7 @@ public record Location
+     /// </summary>
+     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+     [JsonPropertyName("currency")]
+-    public string? Currency { get; init; }
++    public Currency? Currency { get; init; }
+ 
+     /// <summary>
+     /// The phone number of the location. For example, <c>+1 855-700-6000</c>.
+@@ -127,7 +126,7 @@ public record Location
+     /// </summary>
+     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+     [JsonPropertyName("type")]
+-    public string? Type { get; init; }
++    public LocationType? Type { get; init; }
+ 
+     /// <summary>
+     /// The website URL of the location.  For example, <c>https://squareup.com</c>.
+@@ -235,6 +234,24 @@ public record Location
+     [JsonPropertyName("tax_ids")]
+     public TaxIds? TaxIds { get; init; }
+ 
++    /// <summary>
++    /// The custom text that appears on receipts issued for this location.
++    /// This text can also be configured in the Seller Dashboard (Receipts section).
++    /// </summary>
++    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
++    [JsonPropertyName("custom_receipt_text")]
++    [MaxLength(1000)]
++    public string? CustomReceiptText { get; init; }
++
++    /// <summary>
++    /// The return policy that appears on receipts issued for this location.
++    /// This text can also be configured in the Seller Dashboard (Receipts section).
++    /// </summary>
++    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
++    [JsonPropertyName("return_policy")]
++    [MaxLength(1000)]
++    public string? ReturnPolicy { get; init; }
++
+     [JsonExtensionData]
+     public AdditionalProperties AdditionalProperties { get; init; } = [];
+ }
+diff --git a/src/Square/Models/Money.cs b/src/Square/Models/Money.cs
+index edc26b4..2256645 100644
+--- a/src/Square/Models/Money.cs
++++ b/src/Square/Models/Money.cs
+@@ -1,5 +1,6 @@
+ using System.Text.Json.Serialization;
+ using Square.Core.Models;
++using Square.Models.Enums;
+ 
+ namespace Square.Models;
+ 
+@@ -32,7 +30,7 @@ public record Money
+     /// </summary>
+     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+     [JsonPropertyName("currency")]
+-    public string? Currency { get; init; }
++    public Currency? Currency { get; init; }
+ 
+     [JsonExtensionData]
+     public AdditionalProperties AdditionalProperties { get; init; } = [];
+diff --git a/src/Square/Models/Order.cs b/src/Square/Models/Order.cs
+index 4577f94..13ec76c 100644
+--- a/src/Square/Models/Order.cs
++++ b/src/Square/Models/Order.cs
+@@ -2,6 +2,7 @@ using System.Collections.Generic;
+ using System.ComponentModel.DataAnnotations;
+ using System.Text.Json.Serialization;
+ using Square.Core.Models;
++using Square.Models.Enums;
+ 
+ namespace Square.Models;
+ 
+@@ -222,7 +223,7 @@ public record Order
+     /// </summary>
+     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+     [JsonPropertyName("state")]
+-    public string? State { get; init; }
++    public OrderState? State { get; init; }
+ 
+     /// <summary>
+     /// The version number, which is incremented each time an update is committed to the order.
+@@ -302,7 +303,7 @@ public record Order
+     /// </summary>
+     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+     [JsonPropertyName("ticket_name")]
+-    [MaxLength(30)]
++    [MaxLength(255)]
+     public string? TicketName { get; init; }
+ 
+     /// <summary>
+diff --git a/src/Square/Models/Payment.cs b/src/Square/Models/Payment.cs
+index 8b96932..6578c9e 100644
+--- a/src/Square/Models/Payment.cs
++++ b/src/Square/Models/Payment.cs
+@@ -414,6 +414,48 @@ public record Payment
+     [JsonPropertyName("version_token")]
+     public string? VersionToken { get; init; }
+ 
++    /// <summary>
++    /// Whether or not this payment was taken offline.
++    /// </summary>
++    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
++    [JsonPropertyName("is_offline_payment")]
++    public bool? IsOfflinePayment { get; init; }
++
++    /// <summary>
++    /// Details specific to offline payments.
++    /// </summary>
++    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
++    [JsonPropertyName("offline_payment_details")]
++    public OfflinePaymentDetails? OfflinePaymentDetails { get; init; }
++
++    /// <summary>
++    /// An optional ID for a Terminal checkout that is associated with the payment.
++    /// </summary>
++    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
++    [JsonPropertyName("terminal_checkout_id")]
++    public string? TerminalCheckoutId { get; init; }
++
++    /// <summary>
++    /// Details pertaining to recipients of the application fee.
++    /// </summary>
++    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
++    [JsonPropertyName("app_fee_allocations")]
++    public IReadOnlyList<object>? AppFeeAllocations { get; init; }
++
++    /// <summary>
++    /// Details specific to electronic money payments.
++    /// </summary>
++    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
++    [JsonPropertyName("electronic_money_details")]
++    public ElectronicMoneyDetails? ElectronicMoneyDetails { get; init; }
++
++    /// <summary>
++    /// CurrencyExchange is referenced but not defined in Square's published spec; added as an open object by the benchmark normalizer.
++    /// </summary>
++    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
++    [JsonPropertyName("buyer_currency_exchange")]
++    public object? BuyerCurrencyExchange { get; init; }
++
+     [JsonExtensionData]
+     public AdditionalProperties AdditionalProperties { get; init; } = [];
+ }
+diff --git a/src/Square/Models/PaymentRefund.cs b/src/Square/Models/PaymentRefund.cs
+index 5db3ce9..4864537 100644
+--- a/src/Square/Models/PaymentRefund.cs
++++ b/src/Square/Models/PaymentRefund.cs
+@@ -142,6 +142,20 @@ public record PaymentRefund
+     [MaxLength(192)]
+     public string? TeamMemberId { get; init; }
+ 
++    /// <summary>
++    /// An optional ID for a Terminal refund.
++    /// </summary>
++    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
++    [JsonPropertyName("terminal_refund_id")]
++    public string? TerminalRefundId { get; init; }
++
++    /// <summary>
++    /// Details pertaining to contributors to the refund of the application fee.
++    /// </summary>
++    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
++    [JsonPropertyName("app_fee_allocations")]
++    public IReadOnlyList<object>? AppFeeAllocations { get; init; }
++
+     [JsonExtensionData]
+     public AdditionalProperties AdditionalProperties { get; init; } = [];
+ }
+diff --git a/src/Square/Models/Reference.cs b/src/Square/Models/Reference.cs
+new file mode 100644
+index 0000000..d597867
+--- /dev/null
++++ b/src/Square/Models/Reference.cs
+@@ -0,0 +1,25 @@
++using System.Text.Json.Serialization;
++using Square.Core.Models;
++using Square.Models.Enums;
++
++namespace Square.Models;
++
++public record Reference
++{
++    /// <summary>
++    /// The type of platform concept a channel can represent.
++    /// </summary>
++    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
++    [JsonPropertyName("type")]
++    public ReferenceType? Type { get; init; }
++
++    /// <summary>
++    /// The id of the entity a channel is associated with.
++    /// </summary>
++    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
++    [JsonPropertyName("id")]
++    public string? Id { get; init; }
++
++    [JsonExtensionData]
++    public AdditionalProperties AdditionalProperties { get; init; } = [];
++}
+diff --git a/src/Square/Models/Refund.cs b/src/Square/Models/Refund.cs
+index a353423..0609b43 100644
+--- a/src/Square/Models/Refund.cs
++++ b/src/Square/Models/Refund.cs
+@@ -2,6 +2,7 @@ using System.Collections.Generic;
+ using System.ComponentModel.DataAnnotations;
+ using System.Text.Json.Serialization;
+ using Square.Core.Models;
++using Square.Models.Enums;
+ 
+ namespace Square.Models;
+ 
+@@ -35,9 +36,10 @@ public record Refund
+     /// <summary>
+     /// The ID of the refunded tender.
+     /// </summary>
++    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+     [JsonPropertyName("tender_id")]
+     [MaxLength(192)]
+-    public required string TenderId { get; init; }
++    public string? TenderId { get; init; }
+ 
+     /// <summary>
+     /// The timestamp for when the refund was created, in RFC 3339 format.
+@@ -66,11 +68,10 @@ public record Refund
+     public required Money AmountMoney { get; init; }
+ 
+     /// <summary>
+-    /// The current status of the refund (<c>PENDING</c>, <c>APPROVED</c>, <c>REJECTED</c>,
+-    /// or <c>FAILED</c>).
++    /// Indicates a refund's current status.
+     /// </summary>
+     [JsonPropertyName("status")]
+-    public required string Status { get; init; }
++    public required RefundStatus Status { get; init; }
+ 
+     /// <summary>
+     /// Represents an amount of money. <c>Money</c> fields can be signed or unsigned.
+diff --git a/src/Square/Models/RefundPaymentRequest.cs b/src/Square/Models/RefundPaymentRequest.cs
+index cf13f82..6a135e1 100644
+--- a/src/Square/Models/RefundPaymentRequest.cs
++++ b/src/Square/Models/RefundPaymentRequest.cs
+@@ -1,3 +1,4 @@
++using System.Collections.Generic;
+ using System.ComponentModel.DataAnnotations;
+ using System.Text.Json.Serialization;
+ using Square.Core.Models;
+@@ -120,6 +124,30 @@ public record RefundPaymentRequest
+     [MaxLength(192)]
+     public string? TeamMemberId { get; init; }
+ 
++    /// <summary>
++    /// Stores details about a cash refund. Contains only non-confidential information.
++    /// </summary>
++    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
++    [JsonPropertyName("cash_details")]
++    public DestinationDetailsCashRefundDetails? CashDetails { get; init; }
++
++    /// <summary>
++    /// Stores details about an external refund. Contains only non-confidential information.
++    /// </summary>
++    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
++    [JsonPropertyName("external_details")]
++    public DestinationDetailsExternalRefundDetails? ExternalDetails { get; init; }
++
++    /// <summary>
++    /// Details pertaining to contributors to the refund of the application fee.
++    /// The sum of the amounts in the app_fee_allocations must equal the app_fee_money amount, if
++    /// present. If populated, an allocation must be present for every party that expects to contribute
++    /// a portion of the refunded application fee, including the application developer.
++    /// </summary>
++    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
++    [JsonPropertyName("app_fee_allocations")]
++    public IReadOnlyList<object>? AppFeeAllocations { get; init; }
++
+     [JsonExtensionData]
+     public AdditionalProperties AdditionalProperties { get; init; } = [];
+ }
+diff --git a/src/Square/Models/RetrieveCustomerCustomAttributeDefinitionRequest.cs b/src/Square/Models/RetrieveCustomerCustomAttributeDefinitionRequest.cs
+deleted file mode 100644
+index b58d64d..0000000
+--- a/src/Square/Models/RetrieveCustomerCustomAttributeDefinitionRequest.cs
++++ /dev/null
+@@ -1,23 +0,0 @@
+-using System.Text.Json.Serialization;
+-using Square.Core.Models;
+-
+-namespace Square.Models;
+-
+-/// <summary>
+-/// Represents a <see href="https://developer.squareup.com/reference/square_2024-04-17/customer-custom-attributes-api/retrieve-customer-custom-attributeDefinition">RetrieveCustomerCustomAttributeDefinition</see> request.
+-/// </summary>
+-public record RetrieveCustomerCustomAttributeDefinitionRequest
+-{
+-    /// <summary>
+-    /// The current version of the custom attribute definition, which is used for strongly consistent
+-    /// reads to guarantee that you receive the most up-to-date data. When included in the request,
+-    /// Square returns the specified version or a higher version if one exists. If the specified version
+-    /// is higher than the current version, Square returns a <c>BAD_REQUEST</c> error.
+-    /// </summary>
+-    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+-    [JsonPropertyName("version")]
+-    public int? Version { get; init; }
+-
+-    [JsonExtensionData]
+-    public AdditionalProperties AdditionalProperties { get; init; } = [];
+-}
+diff --git a/src/Square/Models/RetrieveCustomerCustomAttributeRequest.cs b/src/Square/Models/RetrieveCustomerCustomAttributeRequest.cs
+deleted file mode 100644
+index 85734ca..0000000
+--- a/src/Square/Models/RetrieveCustomerCustomAttributeRequest.cs
++++ /dev/null
+@@ -1,32 +0,0 @@
+-using System.Text.Json.Serialization;
+-using Square.Core.Models;
+-
+-namespace Square.Models;
+-
+-/// <summary>
+-/// Represents a <see href="https://developer.squareup.com/reference/square_2024-04-17/customer-custom-attributes-api/retrieve-customer-custom-attribute">RetrieveCustomerCustomAttribute</see> request.
+-/// </summary>
+-public record RetrieveCustomerCustomAttributeRequest
+-{
+-    /// <summary>
+-    /// Indicates whether to return the <see href="https://developer.squareup.com/reference/square_2024-04-17/objects/CustomAttributeDefinition">custom attribute definition</see> in the <c>definition</c> field of
+-    /// the custom attribute. Set this parameter to <c>true</c> to get the name and description of the custom
+-    /// attribute, information about the data type, or other definition details. The default value is <c>false</c>.
+-    /// </summary>
+-    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+-    [JsonPropertyName("with_definition")]
+-    public bool? WithDefinition { get; init; }
+-
+-    /// <summary>
+-    /// The current version of the custom attribute, which is used for strongly consistent reads to
+-    /// guarantee that you receive the most up-to-date data. When included in the request, Square
+-    /// returns the specified version or a higher version if one exists. If the specified version is
+-    /// higher than the current version, Square returns a <c>BAD_REQUEST</c> error.
+-    /// </summary>
+-    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+-    [JsonPropertyName("version")]
+-    public int? Version { get; init; }
+-
+-    [JsonExtensionData]
+-    public AdditionalProperties AdditionalProperties { get; init; } = [];
+-}
+diff --git a/src/Square/Models/RetrieveInventoryTransferResponse.cs b/src/Square/Models/RetrieveInventoryTransferResponse.cs
+deleted file mode 100644
+index d67c1a4..0000000
+--- a/src/Square/Models/RetrieveInventoryTransferResponse.cs
++++ /dev/null
+@@ -1,26 +0,0 @@
+-using System.Collections.Generic;
+-using System.Text.Json.Serialization;
+-using Square.Core.Models;
+-
+-namespace Square.Models;
+-
+-public record RetrieveInventoryTransferResponse
+-{
+-    /// <summary>
+-    /// Any errors that occurred during the request.
+-    /// </summary>
+-    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+-    [JsonPropertyName("errors")]
+-    public IReadOnlyList<Error>? Errors { get; init; }
+-
+-    /// <summary>
+-    /// Represents the transfer of a quantity of product inventory at a
+-    /// particular time from one location to another.
+-    /// </summary>
+-    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+-    [JsonPropertyName("transfer")]
+-    public InventoryTransfer? Transfer { get; init; }
+-
+-    [JsonExtensionData]
+-    public AdditionalProperties AdditionalProperties { get; init; } = [];
+-}
+diff --git a/src/Square/Models/Tender.cs b/src/Square/Models/Tender.cs
+index 3ecaf35..abf036b 100644
+--- a/src/Square/Models/Tender.cs
++++ b/src/Square/Models/Tender.cs
+@@ -2,6 +2,7 @@ using System.Collections.Generic;
+ using System.ComponentModel.DataAnnotations;
+ using System.Text.Json.Serialization;
+ using Square.Core.Models;
++using Square.Models.Enums;
+ 
+ namespace Square.Models;
+ 
+@@ -96,10 +97,10 @@ public record Tender
+     public string? CustomerId { get; init; }
+ 
+     /// <summary>
+-    /// The type of tender, such as <c>CARD</c> or <c>CASH</c>.
++    /// Indicates a tender's type.
+     /// </summary>
+     [JsonPropertyName("type")]
+-    public required string Type { get; init; }
++    public required TenderType Type { get; init; }
+ 
+     /// <summary>
+     /// Represents additional details of a tender with <c>type</c> <c>CARD</c> or <c>SQUARE_GIFT_CARD</c>
+diff --git a/src/Square/Models/Transaction.cs b/src/Square/Models/Transaction.cs
+index 8f99501..24e3697 100644
+--- a/src/Square/Models/Transaction.cs
++++ b/src/Square/Models/Transaction.cs
+@@ -2,6 +2,7 @@ using System.Collections.Generic;
+ using System.ComponentModel.DataAnnotations;
+ using System.Text.Json.Serialization;
+ using Square.Core.Models;
++using Square.Models.Enums;
+ 
+ namespace Square.Models;
+ 
+@@ -68,7 +69,7 @@ public record Transaction
+     /// </summary>
+     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+     [JsonPropertyName("product")]
+-    public string? Product { get; init; }
++    public TransactionProduct? Product { get; init; }
+ 
+     /// <summary>
+     /// If the transaction was created in the Square Point of Sale app, this value
+diff --git a/src/Square/Models/UpsertCatalogObjectRequest.cs b/src/Square/Models/UpsertCatalogObjectRequest.cs
+index 82a42df..d3f0d84 100644
+--- a/src/Square/Models/UpsertCatalogObjectRequest.cs
++++ b/src/Square/Models/UpsertCatalogObjectRequest.cs
+@@ -21,7 +21,7 @@ public record UpsertCatalogObjectRequest
+     /// </para>
+     /// </summary>
+     [JsonPropertyName("idempotency_key")]
+-    [MinLength(1)]
++    [StringLength(128, MinimumLength = 1)]
+     public required string IdempotencyKey { get; init; }
+ 
+     /// <summary>
+diff --git a/src/Square/Models/VoidTransactionResponse.cs b/src/Square/Models/VoidTransactionResponse.cs
+deleted file mode 100644
+index d5d69bc..0000000
+--- a/src/Square/Models/VoidTransactionResponse.cs
++++ /dev/null
+@@ -1,22 +0,0 @@
+-using System.Collections.Generic;
+-using System.Text.Json.Serialization;
+-using Square.Core.Models;
+-
+-namespace Square.Models;
+-
+-/// <summary>
+-/// Defines the fields that are included in the response body of
+-/// a request to the <see href="https://developer.squareup.com/reference/square_2024-04-17/transactions-api/void-transaction">VoidTransaction</see> endpoint.
+-/// </summary>
+-public record VoidTransactionResponse
+-{
+-    /// <summary>
+-    /// Any errors that occurred during the request.
+-    /// </summary>
+-    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+-    [JsonPropertyName("errors")]
+-    public IReadOnlyList<Error>? Errors { get; init; }
+-
+-    [JsonExtensionData]
+-    public AdditionalProperties AdditionalProperties { get; init; } = [];
+-}
+diff --git a/src/Square/Requests/Cards/ListCardsRequest.cs b/src/Square/Requests/Cards/ListCardsRequest.cs
+new file mode 100644
+index 0000000..adeef25
+--- /dev/null
++++ b/src/Square/Requests/Cards/ListCardsRequest.cs
+@@ -0,0 +1,41 @@
++using Square.Models.Enums;
++
++namespace Square.Requests.Cards;
++
++/// <summary>
++/// The inputs of the ListCards operation.
++/// </summary>
++public sealed record ListCardsRequest
++{
++    /// <summary>
++    /// A pagination cursor returned by a previous call to this endpoint.
++    /// Provide this to retrieve the next set of results for your original query.
++    /// <para>
++    /// See <see href="https://developer.squareup.com/docs/build-basics/common-api-patterns/pagination">Pagination</see> for more information.
++    /// </para>
++    /// </summary>
++    public string? Cursor { get; init; }
++
++    /// <summary>
++    /// Limit results to cards associated with the customer supplied.
++    /// By default, all cards owned by the merchant are returned.
++    /// </summary>
++    public string? CustomerId { get; init; }
++
++    /// <summary>
++    /// Includes disabled cards.
++    /// By default, all enabled cards owned by the merchant are returned.
++    /// </summary>
++    public bool IncludeDisabled { get; init; } = false;
++
++    /// <summary>
++    /// Limit results to cards associated with the reference_id supplied.
++    /// </summary>
++    public string? ReferenceId { get; init; }
++
++    /// <summary>
++    /// Sorts the returned list by when the card was created with the specified order.
++    /// This field defaults to ASC.
++    /// </summary>
++    public SortOrder? SortOrder { get; init; }
++}
+diff --git a/src/Square/Requests/CustomerCustomAttributes/RetrieveCustomerCustomAttributeDefinitionOperationRequest.cs b/src/Square/Requests/CustomerCustomAttributes/RetrieveCustomerCustomAttributeDefinitionRequest.cs
+similarity index 91%
+rename from src/Square/Requests/CustomerCustomAttributes/RetrieveCustomerCustomAttributeDefinitionOperationRequest.cs
+rename to src/Square/Requests/CustomerCustomAttributes/RetrieveCustomerCustomAttributeDefinitionRequest.cs
+index e83beca..771607d 100644
+--- a/src/Square/Requests/CustomerCustomAttributes/RetrieveCustomerCustomAttributeDefinitionOperationRequest.cs
++++ b/src/Square/Requests/CustomerCustomAttributes/RetrieveCustomerCustomAttributeDefinitionRequest.cs
+@@ -3,7 +3,7 @@ namespace Square.Requests.CustomerCustomAttributes;
+ /// <summary>
+ /// The inputs of the RetrieveCustomerCustomAttributeDefinition operation.
+ /// </summary>
+-public sealed record RetrieveCustomerCustomAttributeDefinitionOperationRequest
++public sealed record RetrieveCustomerCustomAttributeDefinitionRequest
+ {
+     /// <summary>
+     /// The key of the custom attribute definition to retrieve. If the requesting application
+diff --git a/src/Square/Requests/CustomerCustomAttributes/RetrieveCustomerCustomAttributeOperationRequest.cs b/src/Square/Requests/CustomerCustomAttributes/RetrieveCustomerCustomAttributeRequest.cs
+similarity index 73%
+rename from src/Square/Requests/CustomerCustomAttributes/RetrieveCustomerCustomAttributeOperationRequest.cs
+rename to src/Square/Requests/CustomerCustomAttributes/RetrieveCustomerCustomAttributeRequest.cs
+index dd40fbe..9e2c309 100644
+--- a/src/Square/Requests/CustomerCustomAttributes/RetrieveCustomerCustomAttributeOperationRequest.cs
++++ b/src/Square/Requests/CustomerCustomAttributes/RetrieveCustomerCustomAttributeRequest.cs
+@@ -3,10 +3,10 @@ namespace Square.Requests.CustomerCustomAttributes;
+ /// <summary>
+ /// The inputs of the RetrieveCustomerCustomAttribute operation.
+ /// </summary>
+-public sealed record RetrieveCustomerCustomAttributeOperationRequest
++public sealed record RetrieveCustomerCustomAttributeRequest
+ {
+     /// <summary>
+-    /// The ID of the target <see href="https://developer.squareup.com/reference/square_2024-04-17/objects/Customer">customer profile</see>.
++    /// The ID of the target <see href="entity:Customer">customer profile</see>.
+     /// </summary>
+     public required string CustomerId { get; init; }
+ 
+@@ -22,7 +22,7 @@ public sealed record RetrieveCustomerCustomAttributeOperationRequest
+     /// the custom attribute. Set this parameter to <c>true</c> to get the name and description of the custom
+     /// attribute, information about the data type, or other definition details. The default value is <c>false</c>.
+     /// </summary>
+-    public bool? WithDefinition { get; init; }
++    public bool WithDefinition { get; init; } = false;
+ 
+     /// <summary>
+     /// The current version of the custom attribute, which is used for strongly consistent reads to
+diff --git a/src/Square/Requests/Inventory/RetrieveInventoryTransferRequest.cs b/src/Square/Requests/Inventory/RetrieveInventoryTransferRequest.cs
+deleted file mode 100644
+index d23d35c..0000000
+--- a/src/Square/Requests/Inventory/RetrieveInventoryTransferRequest.cs
++++ /dev/null
+@@ -1,12 +0,0 @@
+-namespace Square.Requests.Inventory;
+-
+-/// <summary>
+-/// The inputs of the RetrieveInventoryTransfer operation.
+-/// </summary>
+-public sealed record RetrieveInventoryTransferRequest
+-{
+-    /// <summary>
+-    /// ID of the <see href="https://developer.squareup.com/reference/square_2024-04-17/objects/InventoryTransfer">InventoryTransfer</see> to retrieve.
+-    /// </summary>
+-    public required string TransferId { get; init; }
+-}
+diff --git a/src/Square/Requests/Transactions/CaptureTransactionRequest.cs b/src/Square/Requests/Transactions/CaptureTransactionRequest.cs
+deleted file mode 100644
+index 7d9e908..0000000
+--- a/src/Square/Requests/Transactions/CaptureTransactionRequest.cs
++++ /dev/null
+@@ -1,11 +0,0 @@
+-namespace Square.Requests.Transactions;
+-
+-/// <summary>
+-/// The inputs of the CaptureTransaction operation.
+-/// </summary>
+-public sealed record CaptureTransactionRequest
+-{
+-    public required string LocationId { get; init; }
+-
+-    public required string TransactionId { get; init; }
+-}
+diff --git a/src/Square/Requests/Transactions/VoidTransactionRequest.cs b/src/Square/Requests/Transactions/VoidTransactionRequest.cs
+deleted file mode 100644
+index f114ea7..0000000
+--- a/src/Square/Requests/Transactions/VoidTransactionRequest.cs
++++ /dev/null
+@@ -1,11 +0,0 @@
+-namespace Square.Requests.Transactions;
+-
+-/// <summary>
+-/// The inputs of the VoidTransaction operation.
+-/// </summary>
+-public sealed record VoidTransactionRequest
+-{
+-    public required string LocationId { get; init; }
+-
+-    public required string TransactionId { get; init; }
+-}
+diff --git a/src/Square/Servers/ServerEnvironment.cs b/src/Square/Servers/ServerEnvironment.cs
+index 19b627b..ac15d80 100644
+--- a/src/Square/Servers/ServerEnvironment.cs
++++ b/src/Square/Servers/ServerEnvironment.cs
+@@ -11,23 +11,20 @@ public sealed record ServerEnvironment : ClosedStringEnum<ServerEnvironment>
+     {
+     }
+ 
+-    /// <summary>
+-    /// Production
+-    /// </summary>
+     public static readonly ServerEnvironment Production = new("production");
+ 
+-    /// <summary>
+-    /// Sandbox
+-    /// </summary>
+-    public static readonly ServerEnvironment Environment2 = new("environment2");
++    public static readonly ServerEnvironment Sandbox = new("sandbox");
++
++    public static readonly ServerEnvironment Custom = new("custom");
+ 
+     public static ServerEnvironment Default() => Production;
+ 
+-    internal TResult Match<TResult>(Func<TResult> onProduction, Func<TResult> onEnvironment2) =>
++    internal TResult Match<TResult>(Func<TResult> onProduction, Func<TResult> onSandbox, Func<TResult> onCustom) =>
+         this switch
+         {
+             _ when this == Production => onProduction(),
+-            _ when this == Environment2 => onEnvironment2(),
++            _ when this == Sandbox => onSandbox(),
++            _ when this == Custom => onCustom(),
+             _ => throw new InvalidOperationException($"{nameof(ServerEnvironment)} holds no known value.")
+         };
+ }
+diff --git a/src/Square/SquareClient.cs b/src/Square/SquareClient.cs
+index 5f14886..eece551 100644
+--- a/src/Square/SquareClient.cs
++++ b/src/Square/SquareClient.cs
+@@ -24,9 +24,9 @@ public sealed class SquareClient
+         var urlFactory = new UriFactory(queryParameterFactory, templateParamsFactory);
+         var httpStatusPolicy = new HttpStatusPolicy([]);
+         var headersFactory = new HeadersFactory([
+-            new HeaderParam("User-Agent", "SquareClient/1.0.1 CSharp"),
++            new HeaderParam("User-Agent", "SquareClient/5.0.1 CSharp"),
+             new HeaderParam("X-APIMatic-Lang", "CSharp"),
+-            new HeaderParam("X-APIMatic-Package-Version", "1.0.1"),
++            new HeaderParam("X-APIMatic-Package-Version", "5.0.1"),
+             new HeaderParam("X-APIMatic-Gen-Version", "4.0.0"),
+             new HeaderParam("X-APIMatic-OS", RuntimeEnvironment.Os),
+             new HeaderParam("X-APIMatic-Runtime", RuntimeEnvironment.Runtime),
+@@ -65,6 +65,8 @@ public sealed class SquareClient
+ 
+     public Catalog Catalog => field ??= new Catalog(_rawClient, _server, _auth);
+ 
++    public Channels Channels => field ??= new Channels(_rawClient, _server, _auth);
++
+     public CheckoutApi CheckoutApi => field ??= new CheckoutApi(_rawClient, _server, _auth);
+ 
+     public CustomerCustomAttributes CustomerCustomAttributes =>
+@@ -82,6 +84,8 @@ public sealed class SquareClient
+ 
+     public Employees Employees => field ??= new Employees(_rawClient, _server, _auth);
+ 
++    public Events Events => field ??= new Events(_rawClient, _server, _auth);
++
+     public GiftCardActivities GiftCardActivities => field ??= new GiftCardActivities(_rawClient, _server, _auth);
+ 
+     public GiftCards GiftCards => field ??= new GiftCards(_rawClient, _server, _auth);
+@@ -104,8 +108,6 @@ public sealed class SquareClient
+ 
+     public Merchants Merchants => field ??= new Merchants(_rawClient, _server, _auth);
+ 
+-    public MobileAuthorization MobileAuthorization => field ??= new MobileAuthorization(_rawClient, _server, _auth);
+-
+     public OAuth OAuth => field ??= new OAuth(_rawClient, _server, _auth);
+ 
+     public OrderCustomAttributes OrderCustomAttributes =>
+@@ -131,6 +133,8 @@ public sealed class SquareClient
+ 
+     public Transactions Transactions => field ??= new Transactions(_rawClient, _server, _auth);
+ 
++    public TransferOrderApi TransferOrderApi => field ??= new TransferOrderApi(_rawClient, _server, _auth);
++
+     public V1Transactions V1Transactions => field ??= new V1Transactions(_rawClient, _server, _auth);
+ 
+     public Vendors Vendors => field ??= new Vendors(_rawClient, _server, _auth);

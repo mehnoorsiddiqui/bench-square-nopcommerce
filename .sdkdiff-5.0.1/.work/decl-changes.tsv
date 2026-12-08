@@ -1,0 +1,197 @@
+src/Square/Api/Cards.cs	ListCards	-	public Task<ListCardsResponse> ListCards(ListCardsOperationRequest request,
+src/Square/Api/Cards.cs	ListCards	+	public Task<ListCardsResponse> ListCards(ListCardsRequest request,
+src/Square/Api/Catalog.cs	CreateCatalogImage	+	public Task<CreateCatalogImageResponse> CreateCatalogImage(CreateCatalogImageOperationRequest request,
+src/Square/Api/Catalog.cs	ListCatalog	-	public Task<ListCatalogResponse> ListCatalog(ListCatalogOperationRequest request,
+src/Square/Api/Catalog.cs	ListCatalog	+	public Task<ListCatalogResponse> ListCatalog(ListCatalogRequest request,
+src/Square/Api/Catalog.cs	RetrieveCatalogObject	-	public Task<RetrieveCatalogObjectResponse> RetrieveCatalogObject(RetrieveCatalogObjectOperationRequest request,
+src/Square/Api/Catalog.cs	RetrieveCatalogObject	+	public Task<RetrieveCatalogObjectResponse> RetrieveCatalogObject(RetrieveCatalogObjectRequest request,
+src/Square/Api/Catalog.cs	UpdateCatalogImage	+	public Task<UpdateCatalogImageResponse> UpdateCatalogImage(UpdateCatalogImageOperationRequest request,
+src/Square/Api/CustomerCustomAttributes.cs	ListCustomerCustomAttributeDefinitions	-	public Task<ListCustomerCustomAttributeDefinitionsResponse> ListCustomerCustomAttributeDefinitions(ListCustomerCustomAttributeDefinitionsOperationRequest request,
+src/Square/Api/CustomerCustomAttributes.cs	ListCustomerCustomAttributeDefinitions	+	public Task<ListCustomerCustomAttributeDefinitionsResponse> ListCustomerCustomAttributeDefinitions(ListCustomerCustomAttributeDefinitionsRequest request,
+src/Square/Api/CustomerCustomAttributes.cs	ListCustomerCustomAttributes	-	public Task<ListCustomerCustomAttributesResponse> ListCustomerCustomAttributes(ListCustomerCustomAttributesOperationRequest request,
+src/Square/Api/CustomerCustomAttributes.cs	ListCustomerCustomAttributes	+	public Task<ListCustomerCustomAttributesResponse> ListCustomerCustomAttributes(ListCustomerCustomAttributesRequest request,
+src/Square/Api/CustomerCustomAttributes.cs	RetrieveCustomerCustomAttribute	-	public Task<RetrieveCustomerCustomAttributeResponse> RetrieveCustomerCustomAttribute(RetrieveCustomerCustomAttributeOperationRequest request,
+src/Square/Api/CustomerCustomAttributes.cs	RetrieveCustomerCustomAttribute	+	public Task<RetrieveCustomerCustomAttributeResponse> RetrieveCustomerCustomAttribute(RetrieveCustomerCustomAttributeRequest request,
+src/Square/Api/CustomerCustomAttributes.cs	RetrieveCustomerCustomAttributeDefinition	-	public Task<RetrieveCustomerCustomAttributeDefinitionResponse> RetrieveCustomerCustomAttributeDefinition(RetrieveCustomerCustomAttributeDefinitionOperationRequest request,
+src/Square/Api/CustomerCustomAttributes.cs	RetrieveCustomerCustomAttributeDefinition	+	public Task<RetrieveCustomerCustomAttributeDefinitionResponse> RetrieveCustomerCustomAttributeDefinition(RetrieveCustomerCustomAttributeDefinitionRequest request,
+src/Square/Api/Customers.cs	DeleteCustomer	-	public Task<DeleteCustomerResponse> DeleteCustomer(DeleteCustomerOperationRequest request,
+src/Square/Api/Customers.cs	DeleteCustomer	+	public Task<DeleteCustomerResponse> DeleteCustomer(DeleteCustomerRequest request,
+src/Square/Api/Customers.cs	ListCustomers	-	public Task<ListCustomersResponse> ListCustomers(ListCustomersOperationRequest request,
+src/Square/Api/Customers.cs	ListCustomers	+	public Task<ListCustomersResponse> ListCustomers(ListCustomersRequest request,
+src/Square/Api/Events.cs	DisableEvents	+	public Task<DisableEventsResponse> DisableEvents(RequestOptions? requestOptions = null,
+src/Square/Api/Events.cs	EnableEvents	+	public Task<EnableEventsResponse> EnableEvents(RequestOptions? requestOptions = null,
+src/Square/Api/Events.cs	ListEventTypes	+	public Task<ListEventTypesResponse> ListEventTypes(ListEventTypesRequest request,
+src/Square/Api/Events.cs	SearchEvents	+	public Task<SearchEventsResponse> SearchEvents(SearchEventsOperationRequest request,
+src/Square/Api/Inventory.cs	CreateInventoryAdjustmentReason	+	public Task<CreateInventoryAdjustmentReasonResponse> CreateInventoryAdjustmentReason(CreateInventoryAdjustmentReasonOperationRequest request,
+src/Square/Api/Inventory.cs	DeleteInventoryAdjustmentReason	+	public Task<DeleteInventoryAdjustmentReasonResponse> DeleteInventoryAdjustmentReason(DeleteInventoryAdjustmentReasonOperationRequest request,
+src/Square/Api/Inventory.cs	ListInventoryAdjustmentReasons	+	public Task<ListInventoryAdjustmentReasonsResponse> ListInventoryAdjustmentReasons(ListInventoryAdjustmentReasonsRequest request,
+src/Square/Api/Inventory.cs	RestoreInventoryAdjustmentReason	+	public Task<RestoreInventoryAdjustmentReasonResponse> RestoreInventoryAdjustmentReason(RestoreInventoryAdjustmentReasonOperationRequest request,
+src/Square/Api/Inventory.cs	RetrieveInventoryAdjustmentReason	+	public Task<RetrieveInventoryAdjustmentReasonResponse> RetrieveInventoryAdjustmentReason(RetrieveInventoryAdjustmentReasonOperationRequest request,
+src/Square/Api/Inventory.cs	RetrieveInventoryChanges	-	public Task<RetrieveInventoryChangesResponse> RetrieveInventoryChanges(RetrieveInventoryChangesOperationRequest request,
+src/Square/Api/Inventory.cs	RetrieveInventoryChanges	+	public Task<RetrieveInventoryChangesResponse> RetrieveInventoryChanges(RetrieveInventoryChangesRequest request,
+src/Square/Api/Inventory.cs	RetrieveInventoryCount	-	public Task<RetrieveInventoryCountResponse> RetrieveInventoryCount(RetrieveInventoryCountOperationRequest request,
+src/Square/Api/Inventory.cs	RetrieveInventoryCount	+	public Task<RetrieveInventoryCountResponse> RetrieveInventoryCount(RetrieveInventoryCountRequest request,
+src/Square/Api/Inventory.cs	RetrieveInventoryTransfer	-	public Task<RetrieveInventoryTransferResponse> RetrieveInventoryTransfer(RetrieveInventoryTransferRequest request,
+src/Square/Api/Inventory.cs	UpdateInventoryAdjustment	+	public Task<UpdateInventoryAdjustmentResponse> UpdateInventoryAdjustment(UpdateInventoryAdjustmentOperationRequest request,
+src/Square/Api/Inventory.cs	UpdateInventoryAdjustmentReason	+	public Task<UpdateInventoryAdjustmentReasonResponse> UpdateInventoryAdjustmentReason(UpdateInventoryAdjustmentReasonOperationRequest request,
+src/Square/Api/Payments.cs	ListPayments	-	public Task<ListPaymentsResponse> ListPayments(ListPaymentsOperationRequest request,
+src/Square/Api/Payments.cs	ListPayments	+	public Task<ListPaymentsResponse> ListPayments(ListPaymentsRequest request,
+src/Square/Api/Refunds.cs	ListPaymentRefunds	-	public Task<ListPaymentRefundsResponse> ListPaymentRefunds(ListPaymentRefundsOperationRequest request,
+src/Square/Api/Refunds.cs	ListPaymentRefunds	+	public Task<ListPaymentRefundsResponse> ListPaymentRefunds(ListPaymentRefundsRequest request,
+src/Square/Api/Transactions.cs	CaptureTransaction	-	public Task<CaptureTransactionResponse> CaptureTransaction(CaptureTransactionRequest request,
+src/Square/Api/Transactions.cs	ListTransactions	-	public Task<ListTransactionsResponse> ListTransactions(ListTransactionsOperationRequest request,
+src/Square/Api/Transactions.cs	ListTransactions	+	public Task<ListTransactionsResponse> ListTransactions(ListTransactionsRequest request,
+src/Square/Api/Transactions.cs	VoidTransaction	-	public Task<VoidTransactionResponse> VoidTransaction(VoidTransactionRequest request,
+src/Square/Models/Address.cs	Country	-	public string? Country { get; init; }
+src/Square/Models/Address.cs	Country	+	public Country? Country { get; init; }
+src/Square/Models/BatchDeleteCatalogObjectsRequest.cs	ObjectIds	-	public IReadOnlyList<string>? ObjectIds { get; init; }
+src/Square/Models/BatchDeleteCatalogObjectsRequest.cs	ObjectIds	+	public required IReadOnlyList<string> ObjectIds { get; init; }
+src/Square/Models/BatchRetrieveInventoryCountsRequest.cs	States	-	public IReadOnlyList<string>? States { get; init; }
+src/Square/Models/BatchRetrieveInventoryCountsRequest.cs	States	+	public IReadOnlyList<InventoryState>? States { get; init; }
+src/Square/Models/CaptureTransactionResponse.cs	Errors	-	public IReadOnlyList<Error>? Errors { get; init; }
+src/Square/Models/CaptureTransactionResponse.cs	AdditionalProperties	-	public AdditionalProperties AdditionalProperties { get; init; } = [];
+src/Square/Models/Card.cs	CardBrand	-	public string? CardBrand { get; init; }
+src/Square/Models/Card.cs	CardBrand	+	public CardBrand? CardBrand { get; init; }
+src/Square/Models/Card.cs	CardType	-	public string? CardType { get; init; }
+src/Square/Models/Card.cs	CardType	+	public CardType? CardType { get; init; }
+src/Square/Models/Card.cs	PrepaidType	-	public string? PrepaidType { get; init; }
+src/Square/Models/Card.cs	PrepaidType	+	public CardPrepaidType? PrepaidType { get; init; }
+src/Square/Models/Card.cs	CardCoBrand	-	public string? CardCoBrand { get; init; }
+src/Square/Models/Card.cs	CardCoBrand	+	public CardCoBrand? CardCoBrand { get; init; }
+src/Square/Models/Card.cs	IssuerAlert	+	public CardIssuerAlert? IssuerAlert { get; init; }
+src/Square/Models/Card.cs	IssuerAlertAt	+	public string? IssuerAlertAt { get; init; }
+src/Square/Models/Card.cs	HsaFsa	+	public bool? HsaFsa { get; init; }
+src/Square/Models/Card.cs	CreatedAt	+	public string? CreatedAt { get; init; }
+src/Square/Models/Card.cs	DisabledAt	+	public string? DisabledAt { get; init; }
+src/Square/Models/CatalogItem.cs	AvailableOnline	-	public bool? AvailableOnline { get; init; }
+src/Square/Models/CatalogItem.cs	AvailableForPickup	-	public bool? AvailableForPickup { get; init; }
+src/Square/Models/CatalogItem.cs	AvailableElectronically	-	public bool? AvailableElectronically { get; init; }
+src/Square/Models/CatalogItem.cs	ProductType	-	public string? ProductType { get; init; }
+src/Square/Models/CatalogItem.cs	ProductType	+	public CatalogItemProductType? ProductType { get; init; }
+src/Square/Models/CatalogItem.cs	IsTaxable	+	public bool? IsTaxable { get; init; }
+src/Square/Models/CatalogItem.cs	EcomUri	+	public string? EcomUri { get; init; }
+src/Square/Models/CatalogItem.cs	EcomImageUris	+	public IReadOnlyList<string>? EcomImageUris { get; init; }
+src/Square/Models/CatalogItem.cs	IsAlcoholic	+	public bool? IsAlcoholic { get; init; }
+src/Square/Models/CatalogItem.cs	BuyerFacingName	+	public string? BuyerFacingName { get; init; }
+src/Square/Models/CatalogItem.cs	KitchenName	+	public string? KitchenName { get; init; }
+src/Square/Models/CatalogItemVariation.cs	PricingType	-	public string? PricingType { get; init; }
+src/Square/Models/CatalogItemVariation.cs	PricingType	+	public CatalogPricingType? PricingType { get; init; }
+src/Square/Models/CatalogItemVariation.cs	InventoryAlertType	-	public string? InventoryAlertType { get; init; }
+src/Square/Models/CatalogItemVariation.cs	InventoryAlertType	+	public InventoryAlertType? InventoryAlertType { get; init; }
+src/Square/Models/CatalogItemVariation.cs	KitchenName	+	public string? KitchenName { get; init; }
+src/Square/Models/CatalogItemVariation.cs	VendorInformation	+	public IReadOnlyList<CatalogItemVariationVendorInformation>? VendorInformation { get; init; }
+src/Square/Models/CatalogObject.cs	Type	-	public required string Type { get; init; }
+src/Square/Models/CatalogObject.cs	Type	+	public required CatalogObjectType Type { get; init; }
+src/Square/Models/CreatePaymentRequest.cs	OfflinePaymentDetails	+	public OfflinePaymentDetails? OfflinePaymentDetails { get; init; }
+src/Square/Models/CreatePaymentRequest.cs	BuyerPhoneNumber	+	public string? BuyerPhoneNumber { get; init; }
+src/Square/Models/CreatePaymentRequest.cs	AppFeeAllocations	+	public IReadOnlyList<object>? AppFeeAllocations { get; init; }
+src/Square/Models/CustomAttribute.cs	Visibility	-	public string? Visibility { get; init; }
+src/Square/Models/CustomAttribute.cs	Visibility	+	public CustomAttributeDefinitionVisibility? Visibility { get; init; }
+src/Square/Models/CustomAttributeDefinition.cs	Visibility	-	public string? Visibility { get; init; }
+src/Square/Models/CustomAttributeDefinition.cs	Visibility	+	public CustomAttributeDefinitionVisibility? Visibility { get; init; }
+src/Square/Models/Customer.cs	Cards	-	public IReadOnlyList<Card>? Cards { get; init; }
+src/Square/Models/Customer.cs	CreationSource	-	public string? CreationSource { get; init; }
+src/Square/Models/Customer.cs	CreationSource	+	public CustomerCreationSource? CreationSource { get; init; }
+src/Square/Models/Customer.cs	TaxIds	-	public TaxIds? TaxIds { get; init; }
+src/Square/Models/Customer.cs	TaxIds	+	public CustomerTaxIds? TaxIds { get; init; }
+src/Square/Models/Enums/InventoryChangeType.cs	Match	-	public void Match(Action onPhysicalCount, Action onAdjustment, Action onTransfer, Action<string> otherwise)
+src/Square/Models/Enums/InventoryChangeType.cs	Match	+	public void Match(Action onPhysicalCount, Action onAdjustment, Action<string> otherwise)
+src/Square/Models/Enums/ReferenceType.cs	Match	+	public void Match(Action onUnknownType,
+src/Square/Models/Error.cs	Category	-	public required string Category { get; init; }
+src/Square/Models/Error.cs	Category	+	public required ErrorCategory Category { get; init; }
+src/Square/Models/Error.cs	Code	-	public required string Code { get; init; }
+src/Square/Models/Error.cs	Code	+	public required ErrorCode Code { get; init; }
+src/Square/Models/InventoryAdjustment.cs	FromState	-	public string? FromState { get; init; }
+src/Square/Models/InventoryAdjustment.cs	FromState	+	public InventoryState? FromState { get; init; }
+src/Square/Models/InventoryAdjustment.cs	ToState	-	public string? ToState { get; init; }
+src/Square/Models/InventoryAdjustment.cs	LocationId	-	public string? LocationId { get; init; }
+src/Square/Models/InventoryAdjustment.cs	ToState	+	public InventoryState? ToState { get; init; }
+src/Square/Models/InventoryAdjustment.cs	FromLocationId	+	public string? FromLocationId { get; init; }
+src/Square/Models/InventoryAdjustment.cs	ToLocationId	+	public string? ToLocationId { get; init; }
+src/Square/Models/InventoryAdjustment.cs	CostMoney	+	public Money? CostMoney { get; init; }
+src/Square/Models/InventoryAdjustment.cs	VendorId	+	public string? VendorId { get; init; }
+src/Square/Models/InventoryAdjustment.cs	PhysicalCountId	+	public string? PhysicalCountId { get; init; }
+src/Square/Models/InventoryAdjustment.cs	ReasonId	+	public InventoryAdjustmentReasonId? ReasonId { get; init; }
+src/Square/Models/InventoryChange.cs	Type	-	public string? Type { get; init; }
+src/Square/Models/InventoryChange.cs	Type	+	public InventoryChangeType? Type { get; init; }
+src/Square/Models/InventoryChange.cs	Transfer	-	public InventoryTransfer? Transfer { get; init; }
+src/Square/Models/InventoryCount.cs	State	-	public string? State { get; init; }
+src/Square/Models/InventoryCount.cs	State	+	public InventoryState? State { get; init; }
+src/Square/Models/InventoryTransfer.cs	Id	-	public string? Id { get; init; }
+src/Square/Models/InventoryTransfer.cs	ReferenceId	-	public string? ReferenceId { get; init; }
+src/Square/Models/InventoryTransfer.cs	State	-	public string? State { get; init; }
+src/Square/Models/InventoryTransfer.cs	FromLocationId	-	public string? FromLocationId { get; init; }
+src/Square/Models/InventoryTransfer.cs	ToLocationId	-	public string? ToLocationId { get; init; }
+src/Square/Models/InventoryTransfer.cs	CatalogObjectId	-	public string? CatalogObjectId { get; init; }
+src/Square/Models/InventoryTransfer.cs	CatalogObjectType	-	public string? CatalogObjectType { get; init; }
+src/Square/Models/InventoryTransfer.cs	Quantity	-	public string? Quantity { get; init; }
+src/Square/Models/InventoryTransfer.cs	OccurredAt	-	public string? OccurredAt { get; init; }
+src/Square/Models/InventoryTransfer.cs	CreatedAt	-	public string? CreatedAt { get; init; }
+src/Square/Models/InventoryTransfer.cs	Source	-	public SourceApplication? Source { get; init; }
+src/Square/Models/InventoryTransfer.cs	EmployeeId	-	public string? EmployeeId { get; init; }
+src/Square/Models/InventoryTransfer.cs	TeamMemberId	-	public string? TeamMemberId { get; init; }
+src/Square/Models/InventoryTransfer.cs	AdditionalProperties	-	public AdditionalProperties AdditionalProperties { get; init; } = [];
+src/Square/Models/Location.cs	Capabilities	-	public IReadOnlyList<string>? Capabilities { get; init; }
+src/Square/Models/Location.cs	Capabilities	+	public IReadOnlyList<LocationCapability>? Capabilities { get; init; }
+src/Square/Models/Location.cs	Status	-	public string? Status { get; init; }
+src/Square/Models/Location.cs	Status	+	public LocationStatus? Status { get; init; }
+src/Square/Models/Location.cs	Country	-	public string? Country { get; init; }
+src/Square/Models/Location.cs	Country	+	public Country? Country { get; init; }
+src/Square/Models/Location.cs	Currency	-	public string? Currency { get; init; }
+src/Square/Models/Location.cs	Currency	+	public Currency? Currency { get; init; }
+src/Square/Models/Location.cs	Type	-	public string? Type { get; init; }
+src/Square/Models/Location.cs	Type	+	public LocationType? Type { get; init; }
+src/Square/Models/Location.cs	CustomReceiptText	+	public string? CustomReceiptText { get; init; }
+src/Square/Models/Location.cs	ReturnPolicy	+	public string? ReturnPolicy { get; init; }
+src/Square/Models/Money.cs	Currency	-	public string? Currency { get; init; }
+src/Square/Models/Money.cs	Currency	+	public Currency? Currency { get; init; }
+src/Square/Models/Order.cs	State	-	public string? State { get; init; }
+src/Square/Models/Order.cs	State	+	public OrderState? State { get; init; }
+src/Square/Models/Payment.cs	IsOfflinePayment	+	public bool? IsOfflinePayment { get; init; }
+src/Square/Models/Payment.cs	OfflinePaymentDetails	+	public OfflinePaymentDetails? OfflinePaymentDetails { get; init; }
+src/Square/Models/Payment.cs	TerminalCheckoutId	+	public string? TerminalCheckoutId { get; init; }
+src/Square/Models/Payment.cs	AppFeeAllocations	+	public IReadOnlyList<object>? AppFeeAllocations { get; init; }
+src/Square/Models/Payment.cs	ElectronicMoneyDetails	+	public ElectronicMoneyDetails? ElectronicMoneyDetails { get; init; }
+src/Square/Models/Payment.cs	BuyerCurrencyExchange	+	public object? BuyerCurrencyExchange { get; init; }
+src/Square/Models/PaymentRefund.cs	TerminalRefundId	+	public string? TerminalRefundId { get; init; }
+src/Square/Models/PaymentRefund.cs	AppFeeAllocations	+	public IReadOnlyList<object>? AppFeeAllocations { get; init; }
+src/Square/Models/Reference.cs	Type	+	public ReferenceType? Type { get; init; }
+src/Square/Models/Reference.cs	Id	+	public string? Id { get; init; }
+src/Square/Models/Reference.cs	AdditionalProperties	+	public AdditionalProperties AdditionalProperties { get; init; } = [];
+src/Square/Models/Refund.cs	TenderId	-	public required string TenderId { get; init; }
+src/Square/Models/Refund.cs	TenderId	+	public string? TenderId { get; init; }
+src/Square/Models/Refund.cs	Status	-	public required string Status { get; init; }
+src/Square/Models/Refund.cs	Status	+	public required RefundStatus Status { get; init; }
+src/Square/Models/RefundPaymentRequest.cs	CashDetails	+	public DestinationDetailsCashRefundDetails? CashDetails { get; init; }
+src/Square/Models/RefundPaymentRequest.cs	ExternalDetails	+	public DestinationDetailsExternalRefundDetails? ExternalDetails { get; init; }
+src/Square/Models/RefundPaymentRequest.cs	AppFeeAllocations	+	public IReadOnlyList<object>? AppFeeAllocations { get; init; }
+src/Square/Models/RetrieveCustomerCustomAttributeDefinitionRequest.cs	Version	-	public int? Version { get; init; }
+src/Square/Models/RetrieveCustomerCustomAttributeDefinitionRequest.cs	AdditionalProperties	-	public AdditionalProperties AdditionalProperties { get; init; } = [];
+src/Square/Models/RetrieveCustomerCustomAttributeRequest.cs	WithDefinition	-	public bool? WithDefinition { get; init; }
+src/Square/Models/RetrieveCustomerCustomAttributeRequest.cs	Version	-	public int? Version { get; init; }
+src/Square/Models/RetrieveCustomerCustomAttributeRequest.cs	AdditionalProperties	-	public AdditionalProperties AdditionalProperties { get; init; } = [];
+src/Square/Models/RetrieveInventoryTransferResponse.cs	Errors	-	public IReadOnlyList<Error>? Errors { get; init; }
+src/Square/Models/RetrieveInventoryTransferResponse.cs	Transfer	-	public InventoryTransfer? Transfer { get; init; }
+src/Square/Models/RetrieveInventoryTransferResponse.cs	AdditionalProperties	-	public AdditionalProperties AdditionalProperties { get; init; } = [];
+src/Square/Models/Tender.cs	Type	-	public required string Type { get; init; }
+src/Square/Models/Tender.cs	Type	+	public required TenderType Type { get; init; }
+src/Square/Models/Transaction.cs	Product	-	public string? Product { get; init; }
+src/Square/Models/Transaction.cs	Product	+	public TransactionProduct? Product { get; init; }
+src/Square/Models/VoidTransactionResponse.cs	Errors	-	public IReadOnlyList<Error>? Errors { get; init; }
+src/Square/Models/VoidTransactionResponse.cs	AdditionalProperties	-	public AdditionalProperties AdditionalProperties { get; init; } = [];
+src/Square/Requests/Cards/ListCardsRequest.cs	Cursor	+	public string? Cursor { get; init; }
+src/Square/Requests/Cards/ListCardsRequest.cs	CustomerId	+	public string? CustomerId { get; init; }
+src/Square/Requests/Cards/ListCardsRequest.cs	IncludeDisabled	+	public bool IncludeDisabled { get; init; } = false;
+src/Square/Requests/Cards/ListCardsRequest.cs	ReferenceId	+	public string? ReferenceId { get; init; }
+src/Square/Requests/Cards/ListCardsRequest.cs	SortOrder	+	public SortOrder? SortOrder { get; init; }
+src/Square/Requests/CustomerCustomAttributes/RetrieveCustomerCustomAttributeRequest.cs	WithDefinition	-	public bool? WithDefinition { get; init; }
+src/Square/Requests/CustomerCustomAttributes/RetrieveCustomerCustomAttributeRequest.cs	WithDefinition	+	public bool WithDefinition { get; init; } = false;
+src/Square/Requests/Inventory/RetrieveInventoryTransferRequest.cs	TransferId	-	public required string TransferId { get; init; }
+src/Square/Requests/Transactions/CaptureTransactionRequest.cs	LocationId	-	public required string LocationId { get; init; }
+src/Square/Requests/Transactions/CaptureTransactionRequest.cs	TransactionId	-	public required string TransactionId { get; init; }
+src/Square/Requests/Transactions/VoidTransactionRequest.cs	LocationId	-	public required string LocationId { get; init; }
+src/Square/Requests/Transactions/VoidTransactionRequest.cs	TransactionId	-	public required string TransactionId { get; init; }
+src/Square/SquareClient.cs	Channels	+	public Channels Channels => field ??= new Channels(_rawClient, _server, _auth);
+src/Square/SquareClient.cs	Events	+	public Events Events => field ??= new Events(_rawClient, _server, _auth);
+src/Square/SquareClient.cs	MobileAuthorization	-	public MobileAuthorization MobileAuthorization => field ??= new MobileAuthorization(_rawClient, _server, _auth);
+src/Square/SquareClient.cs	TransferOrderApi	+	public TransferOrderApi TransferOrderApi => field ??= new TransferOrderApi(_rawClient, _server, _auth);

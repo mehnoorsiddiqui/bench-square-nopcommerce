@@ -1,0 +1,10 @@
+AdditionalProperties
+ReturnAmounts
+ReturnDiscounts
+ReturnLineItems
+ReturnServiceCharges
+ReturnTaxes
+ReturnTips
+RoundingAdjustment
+SourceOrderId
+Uid

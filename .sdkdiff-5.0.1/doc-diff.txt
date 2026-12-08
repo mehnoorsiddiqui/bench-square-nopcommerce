@@ -1,0 +1,419 @@
+diff --git a/src/Square/Api/Catalog.cs b/src/Square/Api/Catalog.cs
+index 6ffef42..7d69575 100644
+--- a/src/Square/Api/Catalog.cs
++++ b/src/Square/Api/Catalog.cs
+@@ -119,9 +119,16 @@ public sealed class Catalog
+     /// request (items, variations, modifier lists, discounts, and taxes) is no more
+     /// than 10,000.
+     /// <para>
++    /// This endpoint uses full-replacement semantics. The client must send the complete object, and any
++    /// field absent from the request is interpreted as an intentional clear. This logic applies to
++    /// nested objects as well. For example, omitting inlined children like variations will delete them.
++    /// </para>
++    /// <para>
+     /// To ensure consistency, only one update request is processed at a time per seller account.
+     /// While one (batch or non-batch) update request is being processed, other (batched and non-batched)
+-    /// update requests are rejected with the <c>429</c> error code.
++    /// update requests are rejected with the <c>429</c> error code. Prefer batching related changes into a
++    /// single call rather than issuing many small writes, since each write acquires the lock separately
++    /// and parallel writes to the same seller will contend with each other, producing <c>429</c> errors.
+     /// </para>
+     /// </remarks>
+     public Task<BatchUpsertCatalogObjectsResponse> BatchUpsertCatalogObjects(BatchUpsertCatalogObjectsOperationRequest request,
+@@ -339,6 +383,12 @@ public sealed class Catalog
+     ///   <item><description><c>SearchCatalogItems</c> does not support the <c>include_deleted_objects</c> filter to search for deleted items or item variations, whereas <c>SearchCatalogObjects</c> does.</description></item>
+     ///   <item><description>The both endpoints have different call conventions, including the query filter formats.</description></item>
+     /// </list>
++    /// <para>
++    /// The <c>object_types</c> parameter is specified as a list of <see href="entity:CatalogObjectType">CatalogObjectType</see> values.
++    /// Always specify <c>object_types</c> explicitly. When upgrading to a newer API version, omitting
++    /// <c>object_types</c> may cause new object types to appear in results that were not returned under
++    /// the previous version.
++    /// </para>
+     /// </remarks>
+     public Task<SearchCatalogObjectsResponse> SearchCatalogObjects(SearchCatalogObjectsOperationRequest request,
+         RequestOptions? requestOptions = null,
+@@ -423,7 +506,12 @@ public sealed class Catalog
+     /// <returns>A <see cref="Task{TResult}"/> of <see cref="UpsertCatalogObjectResponse"/> instance.</returns>
+     /// <exception cref="ApiException{TError}"> of <see cref="RawError"/> when the server returns an error response.</exception>
+     /// <remarks>
+-    /// Creates a new or updates the specified <see href="https://developer.squareup.com/reference/square_2024-04-17/objects/CatalogObject">CatalogObject</see>.
++    /// Creates a new or updates the specified <see href="entity:CatalogObject">CatalogObject</see>.
++    /// <para>
++    /// This endpoint uses full-replacement semantics. The client must send the complete object, and any
++    /// field absent from the request is interpreted as an intentional clear. This logic applies to
++    /// nested objects as well. For example, omitting inlined children like variations will delete them.
++    /// </para>
+     /// <para>
+     /// To ensure consistency, only one update request is processed at a time per seller account.
+     /// While one (batch or non-batch) update request is being processed, other (batched and non-batched)
+diff --git a/src/Square/Api/Customers.cs b/src/Square/Api/Customers.cs
+index 13cd7c9..1529b88 100644
+--- a/src/Square/Api/Customers.cs
++++ b/src/Square/Api/Customers.cs
+@@ -170,9 +170,6 @@ public sealed class Customers
+     /// <para>
+     /// This endpoint takes a map of individual update requests and returns a map of responses.
+     /// </para>
+-    /// <para>
+-    /// You cannot use this endpoint to change cards on file. To make changes, use the <see href="https://developer.squareup.com/reference/square_2024-04-17/cards-api">Cards API</see> or <see href="https://developer.squareup.com/reference/square_2024-04-17/gift-cards-api">Gift Cards API</see>.
+-    /// </para>
+     /// </remarks>
+     public Task<BulkUpdateCustomersResponse> BulkUpdateCustomers(BulkUpdateCustomersOperationRequest request,
+         RequestOptions? requestOptions = null,
+@@ -464,9 +461,6 @@ public sealed class Customers
+     /// <para>
+     /// To update a customer profile that was created by merging existing profiles, you must use the ID of the newly created profile.
+     /// </para>
+-    /// <para>
+-    /// You cannot use this endpoint to change cards on file. To make changes, use the <see href="https://developer.squareup.com/reference/square_2024-04-17/cards-api">Cards API</see> or <see href="https://developer.squareup.com/reference/square_2024-04-17/gift-cards-api">Gift Cards API</see>.
+-    /// </para>
+     /// </remarks>
+     public Task<UpdateCustomerResponse> UpdateCustomer(UpdateCustomerOperationRequest request,
+         RequestOptions? requestOptions = null,
+diff --git a/src/Square/Api/OAuth.cs b/src/Square/Api/OAuth.cs
+index 582befb..923f1f7 100644
+--- a/src/Square/Api/OAuth.cs
++++ b/src/Square/Api/OAuth.cs
+@@ -36,24 +36,29 @@ public sealed class OAuth
+     /// <returns>A <see cref="Task{TResult}"/> of <see cref="ObtainTokenResponse"/> instance.</returns>
+     /// <exception cref="ApiException{TError}"> of <see cref="RawError"/> when the server returns an error response.</exception>
+     /// <remarks>
+-    /// Returns an OAuth access token and a refresh token unless the
+-    /// <c>short_lived</c> parameter is set to <c>true</c>, in which case the endpoint
+-    /// returns only an access token.
++    /// Returns an OAuth access token and refresh token using the <c>authorization_code</c>
++    /// or <c>refresh_token</c> grant type.
+     /// <para>
+-    /// The <c>grant_type</c> parameter specifies the type of OAuth request. If
+-    /// <c>grant_type</c> is <c>authorization_code</c>, you must include the authorization
+-    /// code you received when a seller granted you authorization. If <c>grant_type</c>
+-    /// is <c>refresh_token</c>, you must provide a valid refresh token. If you're using
+-    /// an old version of the Square APIs (prior to March 13, 2019), <c>grant_type</c>
+-    /// can be <c>migration_token</c> and you must provide a valid migration token.
++    /// When <c>grant_type</c> is <c>authorization_code</c>:
++    /// - With the <see href="https://developer.squareup.com/docs/oauth-api/overview#code-flow">code flow</see>,
++    /// provide <c>code</c>, <c>client_id</c>, and <c>client_secret</c>.
++    /// - With the <see href="https://developer.squareup.com/docs/oauth-api/overview#pkce-flow">PKCE flow</see>,
++    /// provide <c>code</c>, <c>client_id</c>, and <c>code_verifier</c>.
+     /// </para>
+     /// <para>
+-    /// You can use the <c>scopes</c> parameter to limit the set of permissions granted
+-    /// to the access token and refresh token. You can use the <c>short_lived</c> parameter
+-    /// to create an access token that expires in 24 hours.
++    /// When <c>grant_type</c> is <c>refresh_token</c>:
++    /// - With the code flow, provide <c>refresh_token</c>, <c>client_id</c>, and <c>client_secret</c>.
++    /// The response returns the same refresh token provided in the request.
++    /// - With the PKCE flow, provide <c>refresh_token</c> and <c>client_id</c>. The response returns
++    /// a new refresh token.
+     /// </para>
+     /// <para>
+-    /// __Note:__ OAuth tokens should be encrypted and stored on a secure server.
++    /// You can use the <c>scopes</c> parameter to limit the set of permissions authorized by the
++    /// access token. You can use the <c>short_lived</c> parameter to create an access token that
++    /// expires in 24 hours.
++    /// </para>
++    /// <para>
++    /// __Important:__ OAuth tokens should be encrypted and stored on a secure server.
+     /// Application clients should never interact directly with OAuth tokens.
+     /// </para>
+     /// </remarks>
+diff --git a/src/Square/Api/Orders.cs b/src/Square/Api/Orders.cs
+index 823fcbd..730be7b 100644
+--- a/src/Square/Api/Orders.cs
++++ b/src/Square/Api/Orders.cs
+@@ -230,20 +230,21 @@ public sealed class Orders
+     /// ecosystem (such as Point of Sale, Invoices, and Connect APIs).
+     /// <para>
+     /// <c>SearchOrders</c> requests need to specify which locations to search and define a
+-    /// <see href="https://developer.squareup.com/reference/square_2024-04-17/objects/SearchOrdersQuery">SearchOrdersQuery</see> object that controls
++    /// <see href="entity:SearchOrdersQuery">SearchOrdersQuery</see> object that controls
+     /// how to sort or filter the results. Your <c>SearchOrdersQuery</c> can:
+     /// </para>
+     /// <para>
+     ///   Set filter criteria.
+     ///   Set the sort order.
+     ///   Determine whether to return results as complete <c>Order</c> objects or as
+-    /// <see href="https://developer.squareup.com/reference/square_2024-04-17/objects/OrderEntry">OrderEntry</see> objects.
++    /// <see href="entity:OrderEntry">OrderEntry</see> objects.
+     /// </para>
+     /// <para>
+     /// Note that details for orders processed with Square Point of Sale while in
+     /// offline mode might not be transmitted to Square for up to 72 hours. Offline
+-    /// orders have a <c>created_at</c> value that reflects the time the order was created,
+-    /// not the time it was subsequently transmitted to Square.
++    /// orders have a <c>created_at</c> value that reflects the time the order was
++    /// transmitted to Square and created server-side, not the time the order was
++    /// created on the Point of Sale device.
+     /// </para>
+     /// </remarks>
+     public Task<SearchOrdersResponse> SearchOrders(SearchOrdersOperationRequest request,
+diff --git a/src/Square/Models/Card.cs b/src/Square/Models/Card.cs
+index 887454d..9d3a321 100644
+--- a/src/Square/Models/Card.cs
++++ b/src/Square/Models/Card.cs
+@@ -74,7 +75,7 @@ public record Card
+     public string? Fingerprint { get; init; }
+ 
+     /// <summary>
+-    /// <b>Required</b> The ID of a customer created using the Customers API to be associated with the card.
++    /// <b>Required</b> The ID of a <see href="entity:Customer">customer</see> to be associated with the card.
+     /// </summary>
+     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+     [JsonPropertyName("customer_id")]
+diff --git a/src/Square/Models/CatalogItem.cs b/src/Square/Models/CatalogItem.cs
+index 184aa17..f2db3a8 100644
+--- a/src/Square/Models/CatalogItem.cs
++++ b/src/Square/Models/CatalogItem.cs
+@@ -163,7 +139,8 @@ public record CatalogItem
+     public string? SortName { get; init; }
+ 
+     /// <summary>
+-    /// The list of categories.
++    /// The list of categories to which this item belongs. Each entry includes the category ID and an ordinal
++    /// value that determines the item's relative position within that category.
+     /// </summary>
+     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+     [JsonPropertyName("categories")]
+@@ -212,6 +189,7 @@ public record CatalogItem
+ 
+     /// <summary>
+     /// A list of IDs representing channels, such as a Square Online site, where the item can be made visible or available.
++    /// This field is read only and cannot be edited.
+     /// </summary>
+     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+     [JsonPropertyName("channels")]
+diff --git a/src/Square/Models/CatalogObject.cs b/src/Square/Models/CatalogObject.cs
+index f6fcc92..16ed87e 100644
+--- a/src/Square/Models/CatalogObject.cs
++++ b/src/Square/Models/CatalogObject.cs
+@@ -53,8 +54,19 @@ public record CatalogObject
+     public string? UpdatedAt { get; init; }
+ 
+     /// <summary>
+-    /// The version of the object. When updating an object, the version supplied
+-    /// must match the version in the database, otherwise the write will be rejected as conflicting.
++    /// The version of the object. When updating an object, the version supplied should match
++    /// the version in the database. If it does not, the server attempts a three-way merge. If the
++    /// client's changes and the concurrent changes don't overlap, the merge succeeds silently. A
++    /// <c>VERSION_MISMATCH</c> error is only returned when both sides changed the same field to different
++    /// values.
++    /// <para>
++    /// Use the same API version (<c>Square-Version</c> header) for both reading and writing catalog
++    /// objects. The server uses the API version on a write request to determine which missing fields
++    /// the client intentionally cleared versus which fields the client simply could not see at that
++    /// version. If a client reads an object at an older API version and writes it back at a newer
++    /// version, fields that were introduced between those two versions will be absent from the
++    /// request, and the server will interpret that absence as an intentional clear.
++    /// </para>
+     /// </summary>
+     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+     [JsonPropertyName("version")]
+@@ -102,32 +114,57 @@ public record CatalogObject
+     public IReadOnlyList<CatalogV1Id>? CatalogV1Ids { get; init; }
+ 
+     /// <summary>
+-    /// If <c>true</c>, this object is present at all locations (including future locations), except where specified in
+-    /// the <c>absent_at_location_ids</c> field. If <c>false</c>, this object is not present at any locations (including future locations),
+-    /// except where specified in the <c>present_at_location_ids</c> field. If not specified, defaults to <c>true</c>.
++    /// Controls whether this object is present at all locations, including future locations.
++    /// <para>
++    /// Most object types have independent location control, including <c>TAX</c>, <c>DISCOUNT</c>, and
++    /// <c>MODIFIER_LIST</c>.
++    /// </para>
++    /// <para>
++    /// <c>ITEM</c> and <c>ITEM_VARIATION</c> have separate settings, but a variation can only be enabled
++    /// at locations where its parent item is enabled. Disabling a variation everywhere is valid
++    /// even when the parent item is enabled at specific locations.
++    /// </para>
++    /// <para>
++    /// <c>MODIFIER</c> objects nested within a <c>MODIFIER_LIST</c> inherit location settings from their parent.
++    /// Some object types, including <c>CATEGORY</c>, <c>IMAGE</c>, and <c>CUSTOM_ATTRIBUTE_DEFINITION</c>, must
++    /// always be globally enabled and cannot use location-specific fields.
++    /// </para>
++    /// <para>
++    /// The field operates in two modes. When true (the default), the object is available at
++    /// all current and future locations except those in <c>absent_at_location_ids</c>. When false,
++    /// the object is available only at locations in <c>present_at_location_ids</c>. The unused
++    /// list in each mode is ignored.
++    /// </para>
+     /// </summary>
+     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+     [JsonPropertyName("present_at_all_locations")]
+     public bool? PresentAtAllLocations { get; init; }
+ 
+     /// <summary>
+-    /// A list of locations where the object is present, even if <c>present_at_all_locations</c> is <c>false</c>.
+-    /// This can include locations that are deactivated.
++    /// Locations where the object is present, used when <c>present_at_all_locations</c> is false.
++    /// <para>
++    /// When <c>present_at_all_locations</c> is true, this field is ignored since the object is
++    /// already present everywhere. Can include deactivated locations. Empty strings are rejected.
++    /// </para>
+     /// </summary>
+     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+     [JsonPropertyName("present_at_location_ids")]
+     public IReadOnlyList<string>? PresentAtLocationIds { get; init; }
+ 
+     /// <summary>
+-    /// A list of locations where the object is not present, even if <c>present_at_all_locations</c> is <c>true</c>.
+-    /// This can include locations that are deactivated.
++    /// Locations where the object is not present, used when <c>present_at_all_locations</c> is true.
++    /// <para>
++    /// When <c>present_at_all_locations</c> is false, this field is ignored since the object is
++    /// already absent everywhere except those in <c>present_at_location_ids</c>. Can include
++    /// deactivated locations. Empty strings are rejected.
++    /// </para>
+     /// </summary>
+     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+     [JsonPropertyName("absent_at_location_ids")]
+     public IReadOnlyList<string>? AbsentAtLocationIds { get; init; }
+ 
+     /// <summary>
+-    /// A <see href="https://developer.squareup.com/reference/square_2024-04-17/objects/CatalogObject">CatalogObject</see> instance of the <c>ITEM</c> type, also referred to as an item, in the catalog.
++    /// A <see href="entity:CatalogObject">CatalogObject</see> instance of the <c>ITEM</c> type, also referred to as an item, in the catalog.
+     /// </summary>
+     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+     [JsonPropertyName("item_data")]
+@@ -172,27 +209,18 @@ public record CatalogObject
+     public CatalogDiscount? DiscountData { get; init; }
+ 
+     /// <summary>
+-    /// For a text-based modifier, this encapsulates the modifier's text when its <c>modifier_type</c> is <c>TEXT</c>.
+-    /// For example, to sell T-shirts with custom prints, a text-based modifier can be used to capture the buyer-supplied
+-    /// text string to be selected for the T-shirt at the time of sale.
+-    /// <para>
+-    /// For non text-based modifiers, this encapsulates a non-empty list of modifiers applicable to items
+-    /// at the time of sale. Each element of the modifier list is a <c>CatalogObject</c> instance of the <c>MODIFIER</c> type.
+-    /// For example, a "Condiments" modifier list applicable to a "Hot Dog" item
+-    /// may contain "Ketchup", "Mustard", and "Relish" modifiers.
+-    /// </para>
+-    /// <para>
+-    /// A non text-based modifier can be applied to the modified item once or multiple times, if the <c>selection_type</c> field
+-    /// is set to <c>SINGLE</c> or <c>MULTIPLE</c>, respectively. On the other hand, a text-based modifier can be applied to the item
+-    /// only once and the <c>selection_type</c> field is always set to <c>SINGLE</c>.
+-    /// </para>
++    /// A container for a list of modifiers, or a text-based modifier.
++    /// For text-based modifiers, this represents text configuration for an item. (For example, custom text to print on a t-shirt).
++    /// For non text-based modifiers, this represents a list of modifiers that can be applied to items at the time of sale.
++    /// (For example, a list of condiments for a hot dog, or a list of ice cream flavors).
++    /// Each element of the modifier list is a <c>CatalogObject</c> instance of the <c>MODIFIER</c> type.
+     /// </summary>
+     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+     [JsonPropertyName("modifier_list_data")]
+     public CatalogModifierList? ModifierListData { get; init; }
+ 
+     /// <summary>
+-    /// A modifier applicable to items at the time of sale. An example of a modifier is a Cheese add-on to a Burger item.
++    /// A modifier that can be applied to items at the time of sale. For example, a cheese modifier for a burger, or a flavor modifier for a serving of ice cream.
+     /// </summary>
+     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+     [JsonPropertyName("modifier_data")]
+diff --git a/src/Square/Models/Enums/ErrorCode.cs b/src/Square/Models/Enums/ErrorCode.cs
+index 35935e4..581d6c7 100644
+--- a/src/Square/Models/Enums/ErrorCode.cs
++++ b/src/Square/Models/Enums/ErrorCode.cs
+@@ -504,13 +509,14 @@ public sealed record ErrorCode : OpenStringEnum<ErrorCode>
+     public static readonly ErrorCode PaymentLimitExceeded = new("PAYMENT_LIMIT_EXCEEDED");
+ 
+     /// <summary>
+-    /// When a Gift Card is a payment source, you can allow taking a partial payment
+-    /// by adding the <c>accept_partial_authorization</c> parameter in the request.
+-    /// However, taking such a partial payment does not work if your request also includes
+-    /// <c>tip_money</c>, <c>app_fee_money</c>, or both. Square declines such payments and returns
+-    /// the <c>GIFT_CARD_AVAILABLE_AMOUNT</c> error.
+-    /// For more information, see
+-    /// <see href="https://developer.squareup.com/docs/payments-api/error-codes#createpayment-errors-additional-information">CreatePayment errors (additional information)</see>.
++    /// Provides the available balance on a Square gift card when a gift card payment fails due to insufficient funds.
++    /// This error is returned with an <c>INSUFFICIENT_FUNDS</c> error and contains the balance in the smallest denomination
++    /// of the applicable currency. <see href="https://developer.squareup.com/docs/payments-api/error-codes#gift_card_available_amount">Learn more</see>
++    /// about this error code.
++    /// <para>
++    /// You can use the <c>accept_partial_authorization</c> field in a <c>CreatePayment</c> request to configure a payment flow that uses
++    /// the available balance and allows collecting additional payments.
++    /// </para>
+     /// </summary>
+     public static readonly ErrorCode GiftCardAvailableAmount = new("GIFT_CARD_AVAILABLE_AMOUNT");
+ 
+@@ -683,7 +714,8 @@ public sealed record ErrorCode : OpenStringEnum<ErrorCode>
+     public static readonly ErrorCode PlaidError = new("PLAID_ERROR");
+ 
+     /// <summary>
+-    /// Plaid error - ITEM_LOGIN_REQUIRED
++    /// Plaid error - ITEM_LOGIN_REQUIRED: Additional input from the user is required to continue getting data for
++    /// this Item.
+     /// </summary>
+     public static readonly ErrorCode PlaidErrorItemLoginRequired = new("PLAID_ERROR_ITEM_LOGIN_REQUIRED");
+ 
+diff --git a/src/Square/Models/Event.cs b/src/Square/Models/Event.cs
+index 779417e..231bcc7 100644
+--- a/src/Square/Models/Event.cs
++++ b/src/Square/Models/Event.cs
+@@ -13,7 +13,7 @@ public record Event
+     public string? MerchantId { get; init; }
+ 
+     /// <summary>
+-    /// The ID of the location associated with the event.
++    /// The ID of the target location associated with the event.
+     /// </summary>
+     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+     [JsonPropertyName("location_id")]
+diff --git a/src/Square/Models/Location.cs b/src/Square/Models/Location.cs
+index 4ad8084..0d614ce 100644
+--- a/src/Square/Models/Location.cs
++++ b/src/Square/Models/Location.cs
+@@ -161,7 +160,7 @@ public record Location
+     public string? Description { get; init; }
+ 
+     /// <summary>
+-    /// The Twitter username of the location without the '&amp;#64;' symbol. For example, <c>Square</c>.
++    /// The Twitter username of the location without the '@' symbol. For example, <c>Square</c>.
+     /// </summary>
+     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+     [JsonPropertyName("twitter_username")]
+@@ -169,7 +168,7 @@ public record Location
+     public string? TwitterUsername { get; init; }
+ 
+     /// <summary>
+-    /// The Instagram username of the location without the '&amp;#64;' symbol. For example, <c>square</c>.
++    /// The Instagram username of the location without the '@' symbol. For example, <c>square</c>.
+     /// </summary>
+     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+     [JsonPropertyName("instagram_username")]
+diff --git a/src/Square/Models/RefundPaymentRequest.cs b/src/Square/Models/RefundPaymentRequest.cs
+index cf13f82..6a135e1 100644
+--- a/src/Square/Models/RefundPaymentRequest.cs
++++ b/src/Square/Models/RefundPaymentRequest.cs
+@@ -56,11 +57,14 @@ public record RefundPaymentRequest
+     public string? PaymentId { get; init; }
+ 
+     /// <summary>
+-    /// The ID indicating where funds will be refunded to, if this is an unlinked refund.
+-    /// This can be any of the following: A token generated by Web Payments SDK;
+-    /// a card-on-file identifier.
+-    /// Required for requests specifying unlinked=true.
+-    /// Otherwise, if included when <c>unlinked=false</c>, will throw an error.
++    /// The ID indicating where funds will be refunded to. Required for unlinked refunds. For more
++    /// information, see <see href="https://developer.squareup.com/docs/refunds-api/unlinked-refunds">Process an Unlinked Refund</see>.
++    /// <para>
++    /// For refunds linked to Square payments, <c>destination_id</c> is usually omitted; in this case, funds
++    /// will be returned to the original payment source. The field may be specified in order to request
++    /// a cross-method refund to a gift card. For more information,
++    /// see <see href="https://developer.squareup.com/docs/payments-api/refund-payments#cross-method-refunds-to-gift-cards">Cross-method refunds to gift cards</see>.
++    /// </para>
+     /// </summary>
+     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+     [JsonPropertyName("destination_id")]
+diff --git a/src/Square/SquareClient.cs b/src/Square/SquareClient.cs
+index 5f14886..eece551 100644
+--- a/src/Square/SquareClient.cs
++++ b/src/Square/SquareClient.cs
+@@ -8,7 +8,7 @@ using Square.Core.Models;
+ namespace Square;
+ 
+ /// <summary>
+-/// Client library for accessing the Square Connect APIs
++/// Use Square APIs to manage and run business including payment, customer, product, inventory, and employee management.
+ /// </summary>
+ public sealed class SquareClient
+ {

@@ -1,0 +1,194 @@
+# named in your code
+src/Square/Api/Cards.cs
+# named in your code
+src/Square/Api/Catalog.cs
+# named in your code
+src/Square/Api/CustomerCustomAttributes.cs
+# named in your code
+src/Square/Api/Customers.cs
+# named in your code
+src/Square/Api/Events.cs
+# named in your code
+src/Square/Api/Inventory.cs
+# named in your code
+src/Square/Api/OAuth.cs
+# named in your code
+src/Square/Api/Orders.cs
+# named in your code
+src/Square/Api/Payments.cs
+# named in your code
+src/Square/Api/Refunds.cs
+# named in your code
+src/Square/Api/Transactions.cs
+# named in your code
+src/Square/Models/Address.cs
+# named in your code
+src/Square/Models/BatchDeleteCatalogObjectsRequest.cs
+# named in your code
+src/Square/Models/BatchRetrieveInventoryCountsRequest.cs
+# named in your code
+src/Square/Models/Card.cs
+# named in your code
+src/Square/Models/CatalogIdMapping.cs
+# named in your code
+src/Square/Models/CatalogItem.cs
+# named in your code
+src/Square/Models/CatalogItemVariation.cs
+# named in your code
+src/Square/Models/CatalogObject.cs
+# named in your code
+src/Square/Models/CompletePaymentRequest.cs
+# named in your code
+src/Square/Models/CreateCustomerCustomAttributeDefinitionRequest.cs
+# named in your code
+src/Square/Models/CreateCustomerRequest.cs
+# named in your code
+src/Square/Models/CreatePaymentRequest.cs
+# named in your code
+src/Square/Models/CreatePaymentResponse.cs
+# named in your code
+src/Square/Models/CustomAttribute.cs
+# named in your code
+src/Square/Models/CustomAttributeDefinition.cs
+# named in your code
+src/Square/Models/Customer.cs
+# named in your code
+src/Square/Models/Enums/CardBrand.cs
+# named in your code
+src/Square/Models/Enums/Currency.cs
+# named in your code
+src/Square/Models/Error.cs
+# named in your code
+src/Square/Models/Event.cs
+# named in your code
+src/Square/Models/InventoryAdjustment.cs
+# named in your code
+src/Square/Models/InventoryChange.cs
+# named in your code
+src/Square/Models/Location.cs
+# named in your code
+src/Square/Models/Money.cs
+# named in your code
+src/Square/Models/Order.cs
+# named in your code
+src/Square/Models/Payment.cs
+# named in your code
+src/Square/Models/PaymentRefund.cs
+# named in your code
+src/Square/Models/Reference.cs
+# named in your code
+src/Square/Models/Refund.cs
+# named in your code
+src/Square/Models/RefundPaymentRequest.cs
+# named in your code
+src/Square/Models/RetrieveTransactionResponse.cs
+# named in your code
+src/Square/Models/Tender.cs
+# named in your code
+src/Square/Models/Transaction.cs
+# named in your code
+src/Square/Models/UpsertCatalogObjectRequest.cs
+# named in your code
+src/Square/Models/UpsertCustomerCustomAttributeRequest.cs
+# named in your code
+src/Square/Requests/CustomerCustomAttributes/UpsertCustomerCustomAttributeOperationRequest.cs
+# named in your code
+src/Square/Servers/ServerEnvironment.cs
+# named in your code
+src/Square/SquareClient.cs
+# named in your code
+src/Square/Models/InventoryTransfer.cs
+# named in your code
+src/Square/Requests/CustomerCustomAttributes/RetrieveCustomerCustomAttributeDefinitionOperationRequest.cs
+# named in your code
+src/Square/Requests/CustomerCustomAttributes/RetrieveCustomerCustomAttributeOperationRequest.cs
+# named in your code
+src/Square/Requests/Inventory/RetrieveInventoryTransferRequest.cs
+# named in your code
+src/Square/Requests/Transactions/CaptureTransactionRequest.cs
+# named in your code
+src/Square/Requests/Transactions/VoidTransactionRequest.cs
+# request or response of Payments.CancelPayment (your code calls it)
+src/Square/Models/CancelPaymentResponse.cs
+# request or response of Transactions.CaptureTransaction (your code calls it)
+src/Square/Models/CaptureTransactionResponse.cs
+# request or response of Payments.CompletePayment (your code calls it)
+src/Square/Models/CompletePaymentResponse.cs
+# request or response of Cards.CreateCard (your code calls it)
+src/Square/Models/CreateCardResponse.cs
+# request or response of CustomerCustomAttributes.CreateCustomerCustomAttributeDefinition (your code calls it)
+src/Square/Models/CreateCustomerCustomAttributeDefinitionResponse.cs
+# request or response of Customers.CreateCustomer (your code calls it)
+src/Square/Models/CreateCustomerResponse.cs
+# request or response of Cards.DisableCard (your code calls it)
+src/Square/Models/DisableCardResponse.cs
+# request or response of Locations.ListLocations (your code calls it)
+src/Square/Models/ListLocationsResponse.cs
+# request or response of Refunds.RefundPayment (your code calls it)
+src/Square/Models/RefundPaymentResponse.cs
+# request or response of CustomerCustomAttributes.RetrieveCustomerCustomAttributeDefinition (your code calls it)
+src/Square/Models/RetrieveCustomerCustomAttributeDefinitionRequest.cs
+# request or response of CustomerCustomAttributes.RetrieveCustomerCustomAttributeDefinition (your code calls it)
+src/Square/Models/RetrieveCustomerCustomAttributeDefinitionResponse.cs
+# request or response of CustomerCustomAttributes.RetrieveCustomerCustomAttribute (your code calls it)
+src/Square/Models/RetrieveCustomerCustomAttributeRequest.cs
+# request or response of CustomerCustomAttributes.RetrieveCustomerCustomAttribute (your code calls it)
+src/Square/Models/RetrieveCustomerCustomAttributeResponse.cs
+# request or response of Inventory.RetrieveInventoryTransfer (your code calls it)
+src/Square/Models/RetrieveInventoryTransferResponse.cs
+# request or response of Locations.RetrieveLocation (your code calls it)
+src/Square/Models/RetrieveLocationResponse.cs
+# request or response of CustomerCustomAttributes.UpsertCustomerCustomAttribute (your code calls it)
+src/Square/Models/UpsertCustomerCustomAttributeResponse.cs
+# request or response of Transactions.VoidTransaction (your code calls it)
+src/Square/Models/VoidTransactionResponse.cs
+# request or response of CustomerCustomAttributes.RetrieveCustomerCustomAttributeDefinition (your code calls it)
+src/Square/Requests/CustomerCustomAttributes/RetrieveCustomerCustomAttributeDefinitionRequest.cs
+# request or response of CustomerCustomAttributes.RetrieveCustomerCustomAttribute (your code calls it)
+src/Square/Requests/CustomerCustomAttributes/RetrieveCustomerCustomAttributeRequest.cs
+# the type of Card.CardType changed to CardType (your code uses CardType)
+src/Square/Models/Enums/CardType.cs
+# the type of CatalogItem.ProductType changed to CatalogItemProductType (your code uses ProductType)
+src/Square/Models/Enums/CatalogItemProductType.cs
+# the type of CatalogObject.Type changed to CatalogObjectType (your code uses Type)
+src/Square/Models/Enums/CatalogObjectType.cs
+# the type of CatalogItemVariation.PricingType changed to CatalogPricingType (your code uses PricingType)
+src/Square/Models/Enums/CatalogPricingType.cs
+# the type of Address.Country changed to Country (your code uses Country)
+src/Square/Models/Enums/Country.cs
+# the type of CustomAttribute.Visibility changed to CustomAttributeDefinitionVisibility (your code uses Visibility)
+src/Square/Models/Enums/CustomAttributeDefinitionVisibility.cs
+# the type of Error.Category changed to ErrorCategory (your code uses Category)
+src/Square/Models/Enums/ErrorCategory.cs
+# the type of Error.Code changed to ErrorCode (your code uses Code)
+src/Square/Models/Enums/ErrorCode.cs
+# the type of InventoryChange.Type changed to InventoryChangeType (your code uses Type)
+src/Square/Models/Enums/InventoryChangeType.cs
+# the type of InventoryAdjustment.FromState changed to InventoryState (your code uses FromState)
+src/Square/Models/Enums/InventoryState.cs
+# the type of Location.Capabilities changed to LocationCapability (your code uses Capabilities)
+src/Square/Models/Enums/LocationCapability.cs
+# the type of Location.Status changed to LocationStatus (your code uses Status)
+src/Square/Models/Enums/LocationStatus.cs
+# the type of Location.Type changed to LocationType (your code uses Type)
+src/Square/Models/Enums/LocationType.cs
+# the type of Order.State changed to OrderState (your code uses State)
+src/Square/Models/Enums/OrderState.cs
+# the type of Refund.Status changed to RefundStatus (your code uses Status)
+src/Square/Models/Enums/RefundStatus.cs
+# the type of Tender.Type changed to TenderType (your code uses Type)
+src/Square/Models/Enums/TenderType.cs
+# the type of Transaction.Product changed to TransactionProduct (your code uses Product)
+src/Square/Models/Enums/TransactionProduct.cs
+# reached through Reference.Type (your code uses Type)
+src/Square/Models/Enums/ReferenceType.cs
+# reached through BatchChangeInventoryResponse.Counts (your code uses Counts)
+src/Square/Models/InventoryCount.cs
+# ListCards replaces Customer.Cards for reading saved cards
+src/Square/Requests/Cards/ListCardsRequest.cs
+# ListCards replaces Customer.Cards for reading saved cards
+src/Square/Models/ListCardsResponse.cs
+# RetrieveInventoryAdjustment replaces the removed RetrieveInventoryTransfer
+src/Square/Requests/Inventory/RetrieveInventoryAdjustmentRequest.cs
+# RetrieveInventoryAdjustment replaces the removed RetrieveInventoryTransfer
+src/Square/Models/RetrieveInventoryAdjustmentResponse.cs
