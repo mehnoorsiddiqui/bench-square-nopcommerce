@@ -6,6 +6,7 @@ using Nop.Services.Configuration;
 using Nop.Services.Logging;
 using NUnit.Framework;
 using Square.Models;
+using Square.Models.Enums;
 
 namespace Nop.Plugin.Payments.Square.Tests;
 
@@ -15,17 +16,13 @@ public class SquareCardServiceTests
     [Test]
     public async Task SavedCards_ShowsEnabledCardsWithBrand()
     {
-        var square = new StubSquare().Respond("GET /v2/customers/C1", new RetrieveCustomerResponse
+        var square = new StubSquare().Respond("GET /v2/cards", new ListCardsResponse
         {
-            Customer = new Customer
-            {
-                Id = "C1",
-                Cards =
-                [
-                    new Card { Id = "ccof:1", CardBrand = "VISA", CardType = "CREDIT", Last4 = "1111", ExpMonth = 12, ExpYear = 2030, Enabled = true },
-                    new Card { Id = "ccof:2", CardBrand = "MASTERCARD", CardType = "DEBIT", Last4 = "4444", ExpMonth = 1, ExpYear = 2029, Enabled = false }
-                ]
-            }
+            Cards =
+            [
+                new Card { Id = "ccof:1", CardBrand = CardBrand.Visa, CardType = CardType.Credit, Last4 = "1111", ExpMonth = 12, ExpYear = 2030, Enabled = true },
+                new Card { Id = "ccof:2", CardBrand = CardBrand.Mastercard, CardType = CardType.Debit, Last4 = "4444", ExpMonth = 1, ExpYear = 2029, Enabled = false }
+            ]
         });
 
         var cards = await new SquareCardService(square).GetSavedCardsAsync("C1", 1);
@@ -34,6 +31,28 @@ public class SquareCardServiceTests
         Assert.That(cards[0].Brand, Is.EqualTo("Visa"));
         Assert.That(cards[0].CardType, Is.EqualTo("Credit"));
         Assert.That(cards[0].Last4, Is.EqualTo("1111"));
+    }
+
+    [Test]
+    public async Task SavedCards_ReadsEveryPageOfTheCustomersCards()
+    {
+        var square = new StubSquare().RespondInOrder("GET /v2/cards",
+            new ListCardsResponse
+            {
+                Cards = [new Card { Id = "ccof:1", CardBrand = CardBrand.Visa, Last4 = "1111", Enabled = true }],
+                Cursor = "page2"
+            },
+            new ListCardsResponse
+            {
+                Cards = [new Card { Id = "ccof:2", CardBrand = CardBrand.Quicpay, Last4 = "2222", Enabled = true }]
+            });
+
+        var cards = await new SquareCardService(square).GetSavedCardsAsync("C1", 1);
+
+        Assert.That(cards.Select(card => card.Id), Is.EqualTo(new[] { "ccof:1", "ccof:2" }));
+        Assert.That(cards[1].Brand, Is.EqualTo("Card"));
+        Assert.That(square.Calls, Has.All.Contains("customer_id=C1"));
+        Assert.That(square.Calls[1], Does.Contain("cursor=page2"));
     }
 }
 
@@ -49,11 +68,11 @@ public class LegacyTransactionServiceTests
             {
                 Id = "T1",
                 LocationId = "L1",
-                Tenders = [new Tender { Id = "TND1", Type = "CARD", AmountMoney = new Money { Amount = 10000, Currency = "USD" } }],
+                Tenders = [new Tender { Id = "TND1", Type = TenderType.Card, AmountMoney = new Money { Amount = 10000, Currency = Currency.Usd } }],
                 Refunds =
                 [
-                    new Refund { Id = "R1", LocationId = "L1", TenderId = "TND1", Reason = "damaged", Status = "APPROVED", AmountMoney = new Money { Amount = 2500, Currency = "USD" } },
-                    new Refund { Id = "R2", LocationId = "L1", TenderId = "TND1", Reason = "duplicate", Status = "REJECTED", AmountMoney = new Money { Amount = 1000, Currency = "USD" } }
+                    new Refund { Id = "R1", LocationId = "L1", TenderId = "TND1", Reason = "damaged", Status = RefundStatus.Approved, AmountMoney = new Money { Amount = 2500, Currency = Currency.Usd } },
+                    new Refund { Id = "R2", LocationId = "L1", TenderId = "TND1", Reason = "duplicate", Status = RefundStatus.Rejected, AmountMoney = new Money { Amount = 1000, Currency = Currency.Usd } }
                 ]
             }
         });
@@ -61,6 +80,68 @@ public class LegacyTransactionServiceTests
         var balances = await new LegacyTransactionService(square).GetRefundableBalancesAsync(new LegacyTransactionReference("L1", "T1"), 1);
 
         Assert.That(balances.Single().Refundable, Is.EqualTo(7500));
+        Assert.That(balances.Single().Currency, Is.EqualTo("USD"));
+    }
+
+    [Test]
+    public async Task RefundableBalance_CountsARefundThatNamesNoTender()
+    {
+        var square = new StubSquare().Respond("GET /v2/locations/L1/transactions/T1", new RetrieveTransactionResponse
+        {
+            Transaction = new Transaction
+            {
+                Id = "T1",
+                LocationId = "L1",
+                Tenders = [new Tender { Id = "TND1", Type = TenderType.Card, AmountMoney = new Money { Amount = 10000, Currency = Currency.Usd } }],
+                Refunds =
+                [
+                    new Refund { Id = "R1", LocationId = "L1", Reason = "damaged", Status = RefundStatus.Approved, AmountMoney = new Money { Amount = 2500, Currency = Currency.Usd } }
+                ]
+            }
+        });
+
+        var balances = await new LegacyTransactionService(square).GetRefundableBalancesAsync(new LegacyTransactionReference("L1", "T1"), 1);
+
+        Assert.That(balances.Single().Refundable, Is.EqualTo(7500));
+    }
+
+    private static StubSquare AuthorizedTransaction() => new StubSquare().Respond("GET /v2/locations/L1/transactions/T1", new RetrieveTransactionResponse
+    {
+        Transaction = new Transaction
+        {
+            Id = "T1",
+            LocationId = "L1",
+            Tenders =
+            [
+                new Tender
+                {
+                    Id = "TND1",
+                    Type = TenderType.Card,
+                    AmountMoney = new Money { Amount = 10000, Currency = Currency.Usd },
+                    CardDetails = new TenderCardDetails { Status = TenderCardDetailsStatus.Authorized }
+                }
+            ]
+        }
+    });
+
+    [Test]
+    public async Task Capture_CompletesTheAuthorizedTendersPayment()
+    {
+        var square = AuthorizedTransaction().Respond("POST /v2/payments/TND1/complete", new CompletePaymentResponse());
+
+        await new LegacyTransactionService(square).CaptureAsync(new LegacyTransactionReference("L1", "T1"), 1);
+
+        Assert.That(square.Calls, Does.Contain("POST /v2/payments/TND1/complete"));
+    }
+
+    [Test]
+    public async Task Void_CancelsTheAuthorizedTendersPayment()
+    {
+        var square = AuthorizedTransaction().Respond("POST /v2/payments/TND1/cancel", new CancelPaymentResponse());
+
+        await new LegacyTransactionService(square).VoidAsync(new LegacyTransactionReference("L1", "T1"), 1);
+
+        Assert.That(square.Calls, Does.Contain("POST /v2/payments/TND1/cancel"));
     }
 
     [Test]
@@ -83,11 +164,44 @@ public class SquareInventoryServiceTests
         await new SquareInventoryService(square).AdjustStockAsync("VAR1", "L1", 5, new DateTime(2026, 1, 1, 0, 0, 0, DateTimeKind.Utc), 1);
 
         var change = square.RequestBody<BatchChangeInventoryRequest>("POST /v2/inventory/changes/batch-create").Changes!.Single();
-        Assert.That(change.Type, Is.EqualTo("ADJUSTMENT"));
-        Assert.That(change.Adjustment!.LocationId, Is.EqualTo("L1"));
-        Assert.That(change.Adjustment.FromState, Is.EqualTo("NONE"));
-        Assert.That(change.Adjustment.ToState, Is.EqualTo("IN_STOCK"));
+        Assert.That(change.Type, Is.EqualTo(InventoryChangeType.Adjustment));
+        Assert.That(change.Adjustment!.FromLocationId, Is.EqualTo("L1"));
+        Assert.That(change.Adjustment.ToLocationId, Is.EqualTo("L1"));
+        Assert.That(change.Adjustment.FromState, Is.EqualTo(InventoryState.None));
+        Assert.That(change.Adjustment.ToState, Is.EqualTo(InventoryState.InStock));
         Assert.That(change.Adjustment.Quantity, Is.EqualTo("5"));
+    }
+
+    [Test]
+    public async Task MoveStock_MovesInStockItemsBetweenLocations()
+    {
+        var square = new StubSquare()
+            .Respond("POST /v2/inventory/changes/batch-create", new BatchChangeInventoryResponse
+            {
+                Changes =
+                [
+                    new InventoryChange
+                    {
+                        Type = InventoryChangeType.Adjustment,
+                        Adjustment = new InventoryAdjustment { Id = "ADJ1", FromLocationId = "L1", ToLocationId = "L2", FromState = InventoryState.InStock, ToState = InventoryState.InStock }
+                    }
+                ]
+            })
+            .Respond("GET /v2/inventory/adjustments/ADJ1", new RetrieveInventoryAdjustmentResponse
+            {
+                Adjustment = new InventoryAdjustment { Id = "ADJ1", FromLocationId = "L1", ToLocationId = "L2", ToState = InventoryState.InStock }
+            });
+
+        var result = await new SquareInventoryService(square).MoveStockAsync("VAR1", "L1", "L2", 3, DateTime.UtcNow, 1);
+
+        Assert.That(result, Is.EqualTo(new StockMoveResult("ADJ1", true)));
+        var change = square.RequestBody<BatchChangeInventoryRequest>("POST /v2/inventory/changes/batch-create").Changes!.Single();
+        Assert.That(change.Type, Is.EqualTo(InventoryChangeType.Adjustment));
+        Assert.That(change.Adjustment!.FromLocationId, Is.EqualTo("L1"));
+        Assert.That(change.Adjustment.ToLocationId, Is.EqualTo("L2"));
+        Assert.That(change.Adjustment.FromState, Is.EqualTo(InventoryState.InStock));
+        Assert.That(change.Adjustment.ToState, Is.EqualTo(InventoryState.InStock));
+        Assert.That(change.Adjustment.Quantity, Is.EqualTo("3"));
     }
 }
 
@@ -111,9 +225,21 @@ public class SquareCatalogServiceTests
 
         Assert.That(result, Is.EqualTo(new CatalogSyncResult("ITEM5", "VAR5")));
         var item = square.RequestBody<UpsertCatalogObjectRequest>("POST /v2/catalog/object").Object;
-        Assert.That(item.ItemData!.AvailableOnline, Is.True);
-        Assert.That(item.ItemData.ProductType, Is.EqualTo("REGULAR"));
-        Assert.That(item.ItemData.Variations!.Single().ItemVariationData!.PricingType, Is.EqualTo("FIXED_PRICING"));
+        Assert.That(item.ItemData!.ProductType, Is.EqualTo(CatalogItemProductType.Regular));
+        Assert.That(item.ItemData.Variations!.Single().ItemVariationData!.PricingType, Is.EqualTo(CatalogPricingType.FixedPricing));
+    }
+
+    [Test]
+    public void IdempotencyKey_StaysWithinSquaresLimitAndStable()
+    {
+        var product = new CatalogProductInfo(5, new string('S', 400), new string('K', 400), "Lamp", "Regular",
+            1999, "USD", Published: true, IsDownload: false, UpdatedOnUtc: new DateTime(2026, 1, 1));
+
+        var key = SquareCatalogService.BuildIdempotencyKey(product);
+
+        Assert.That(key.Length, Is.LessThanOrEqualTo(128));
+        Assert.That(SquareCatalogService.BuildIdempotencyKey(product), Is.EqualTo(key));
+        Assert.That(SquareCatalogService.BuildIdempotencyKey(product with { UpdatedOnUtc = new DateTime(2026, 1, 2) }), Is.Not.EqualTo(key));
     }
 }
 
@@ -125,7 +251,7 @@ public class SquarePaymentManagerTests
     {
         var square = new StubSquare().Respond("POST /v2/payments", new CreatePaymentResponse
         {
-            Errors = [new Error { Category = "PAYMENT_METHOD_ERROR", Code = "CARD_DECLINED", Detail = "Authorization error" }]
+            Errors = [new Error { Category = ErrorCategory.PaymentMethodError, Code = ErrorCode.CardDeclined, Detail = "Authorization error" }]
         }, HttpStatusCode.PaymentRequired);
         var manager = new SquarePaymentManager(square, new Mock<ILogger>().Object, new Mock<ISettingService>().Object, new Mock<IWorkContext>().Object, null);
 
@@ -133,7 +259,7 @@ public class SquarePaymentManagerTests
         {
             SourceId = "cnon:card",
             IdempotencyKey = "key",
-            AmountMoney = new Money { Amount = 100, Currency = "USD" }
+            AmountMoney = new Money { Amount = 100, Currency = Currency.Usd }
         }, 1);
 
         Assert.That(payment, Is.Null);
