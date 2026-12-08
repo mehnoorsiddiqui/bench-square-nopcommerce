@@ -1,4 +1,4 @@
-using System.Net;
+﻿using System.Net;
 using System.Text;
 using System.Text.Json;
 using Nop.Plugin.Payments.Square.Services;
@@ -16,6 +16,10 @@ public class StubSquare : HttpMessageHandler, ISquareClientFactory
     private readonly Dictionary<string, (HttpStatusCode Status, object Body)> _responses = new();
 
     public Dictionary<string, string> RequestBodies { get; } = new();
+
+    public Dictionary<string, string> RequestQueries { get; } = new();
+
+    public List<string> Calls { get; } = new();
 
     /// <summary>
     /// Sets the response of a call, e.g. Respond("GET /v2/customers/C1", new RetrieveCustomerResponse { ... })
@@ -38,6 +42,8 @@ public class StubSquare : HttpMessageHandler, ISquareClientFactory
     protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
     {
         var call = $"{request.Method} {request.RequestUri!.AbsolutePath}";
+        Calls.Add(call);
+        RequestQueries[call] = request.RequestUri.Query;
         if (request.Content != null)
             RequestBodies[call] = await request.Content.ReadAsStringAsync(cancellationToken);
 
