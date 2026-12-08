@@ -15,7 +15,20 @@ public class StubSquare : HttpMessageHandler, ISquareClientFactory
 {
     private readonly Dictionary<string, (HttpStatusCode Status, object Body)> _responses = new();
 
+    private readonly Dictionary<string, Queue<object>> _sequences = new();
+
     public Dictionary<string, string> RequestBodies { get; } = new();
+
+    public List<string> Calls { get; } = new();
+
+    /// <summary>
+    /// Sets successive responses of a call: each call takes the next body, the last one repeats
+    /// </summary>
+    public StubSquare RespondInOrder(string call, params object[] bodies)
+    {
+        _sequences[call] = new Queue<object>(bodies);
+        return this;
+    }
 
     /// <summary>
     /// Sets the response of a call, e.g. Respond("GET /v2/customers/C1", new RetrieveCustomerResponse { ... })
@@ -38,8 +51,12 @@ public class StubSquare : HttpMessageHandler, ISquareClientFactory
     protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
     {
         var call = $"{request.Method} {request.RequestUri!.AbsolutePath}";
+        Calls.Add(call);
         if (request.Content != null)
             RequestBodies[call] = await request.Content.ReadAsStringAsync(cancellationToken);
+
+        if (_sequences.TryGetValue(call, out var sequence))
+            _responses[call] = (HttpStatusCode.OK, sequence.Count > 1 ? sequence.Dequeue() : sequence.Peek());
 
         if (!_responses.TryGetValue(call, out var response))
             return new HttpResponseMessage(HttpStatusCode.NotFound) { Content = new StringContent("{}", Encoding.UTF8, "application/json") };
