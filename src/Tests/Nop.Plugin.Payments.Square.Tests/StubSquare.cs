@@ -18,6 +18,11 @@ public class StubSquare : HttpMessageHandler, ISquareClientFactory
     public Dictionary<string, string> RequestBodies { get; } = new();
 
     /// <summary>
+    /// Every call made, as "METHOD /path?query", in order
+    /// </summary>
+    public List<string> Calls { get; } = new();
+
+    /// <summary>
     /// Sets the response of a call, e.g. Respond("GET /v2/customers/C1", new RetrieveCustomerResponse { ... })
     /// </summary>
     public StubSquare Respond(string call, object body, HttpStatusCode status = HttpStatusCode.OK)
@@ -38,10 +43,20 @@ public class StubSquare : HttpMessageHandler, ISquareClientFactory
     protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
     {
         var call = $"{request.Method} {request.RequestUri!.AbsolutePath}";
+        Calls.Add($"{request.Method} {request.RequestUri.PathAndQuery}");
         if (request.Content != null)
             RequestBodies[call] = await request.Content.ReadAsStringAsync(cancellationToken);
 
-        if (!_responses.TryGetValue(call, out var response))
+        //a response set for query parameters (e.g. "GET /v2/cards?cursor=P2", a later page) wins over the one set for the path
+        var query = request.RequestUri.Query.TrimStart('?').Split('&', StringSplitOptions.RemoveEmptyEntries);
+        var byQuery = _responses
+            .Where(entry => entry.Key.StartsWith(call + "?", StringComparison.Ordinal)
+                && entry.Key[(call.Length + 1)..].Split('&').All(query.Contains))
+            .Select(entry => (Found: true, entry.Value))
+            .FirstOrDefault();
+
+        var response = byQuery.Value;
+        if (!byQuery.Found && !_responses.TryGetValue(call, out response))
             return new HttpResponseMessage(HttpStatusCode.NotFound) { Content = new StringContent("{}", Encoding.UTF8, "application/json") };
 
         return new HttpResponseMessage(response.Status)
